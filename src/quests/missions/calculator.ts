@@ -1,13 +1,11 @@
-import { Levels } from "../types.ts"
 import type { Mission } from "../types.ts"
 import { click, program, shows, trial, type } from "./window-kit.ts"
 
 /**
- * Mission «Свій калькулятор» for grade 8 (paragraphs 12–16): the student makes a calculator with windows from
- * nothing, step by step: a window, a field and a button, four operations, and protection from mistakes with `if`.
- * The trials type into the fields and click the buttons of the student's window, then read what the window shows.
- * It uses only what the class knows: `Label`, `Button`, `Entry`, `def`, `if`, and `напис["text"] = ...` to change
- * a label. The bonus mission «Калькулятор Pro» adds `try`, `lambda`, `eval` and `.grid()`.
+ * Mission «Свій калькулятор»: the student makes a calculator with windows from nothing, step by step: a window
+ * with a label, a field and a button, four operations, and protection from mistakes with `if`. The trials type
+ * into the fields and click the buttons of the student's window, then read what the window shows. It fits the
+ * topics of grade 8 about buttons, labels and fields (paragraphs 12–16).
  */
 
 const WINDOW = `from tkinter import *
@@ -248,14 +246,12 @@ export const calculator: Mission = {
   id: "calculator",
   title: "Свій калькулятор",
   summary:
-    "Зроби з нуля справжній калькулятор у вікні: поле, кнопки, чотири дії й захист від помилок. Усе на Python і tkinter, тільки тим, що вивчають у 8 класі.",
-  level: Levels.Base,
-  grades: "8",
+    "Зроби з нуля справжній калькулятор у вікні: поле, кнопки, чотири дії й захист від помилок. Усе на Python і tkinter.",
   file: "калькулятор.py",
   chapters: [
     {
       id: "first-window",
-      after: "8-13",
+      fits: ["7-11", "8-13"],
       title: "Перше вікно",
       topics: "Tk, Label, pack, mainloop",
       steps: [
@@ -277,14 +273,14 @@ export const calculator: Mission = {
             { code: "root.mainloop()", text: "Тримає вікно відкритим." }
           ],
           example: "from tkinter import *\n\nroot = Tk()\nroot.title(\"Привіт\")\nLabel(root, text=\"Моє перше вікно\", font=(\"Arial\", 16)).pack()\nroot.mainloop()\n",
-          teaches: []
+          teaches: ["Label"]
         },
         window
       ]
     },
     {
       id: "button",
-      after: "8-14",
+      fits: ["8-12", "8-14"],
       title: "Поле і кнопка",
       topics: "Entry, Button, def, command",
       steps: [
@@ -307,21 +303,21 @@ export const calculator: Mission = {
             { code: "label[\"text\"] = \"Так\"", text: "Новий текст напису." }
           ],
           example: "from tkinter import *\n\nroot = Tk()\nroot.title(\"Привітання\")\nentry = Entry(root)\nentry.pack()\n\ndef hello():\n    label[\"text\"] = \"Привіт, \" + entry.get() + \"!\"\n\nButton(root, text=\"Привітатися\", command=hello).pack()\nlabel = Label(root, text=\"\")\nlabel.pack()\nroot.mainloop()\n",
-          teaches: []
+          teaches: ["Entry", "Button", ".get"]
         },
         double
       ]
     },
     {
       id: "operations",
-      after: "8-14",
+      fits: ["8-14"],
       title: "Чотири дії",
       topics: "два поля, кілька функцій",
       steps: [sum, four]
     },
     {
       id: "errors",
-      after: "8-16",
+      fits: ["8-15", "8-16"],
       title: "Захист від помилок",
       topics: "float, if, elif, or",
       steps: [
@@ -343,7 +339,7 @@ export const calculator: Mission = {
             { code: "x == \"\" or y == \"\"", text: "Порожнє хоча б одне." }
           ],
           example: "from tkinter import *\n\nroot = Tk()\nentry = Entry(root)\nentry.pack()\n\ndef half():\n    if entry.get() == \"\":\n        label[\"text\"] = \"Поле порожнє\"\n    else:\n        label[\"text\"] = float(entry.get()) / 2\n\nButton(root, text=\"Половина\", command=half).pack()\nlabel = Label(root, text=\"\")\nlabel.pack()\nroot.mainloop()\n",
-          teaches: []
+          teaches: ["float"]
         },
         safe
       ]
@@ -351,6 +347,6 @@ export const calculator: Mission = {
   ],
   ending: [
     { speaker: "robot", text: "Твій калькулятор готовий! У ньому все, як у справжнього: поля, чотири дії й захист від помилок." },
-    { speaker: "robot", text: "Хочеш калькулятор із кнопками-цифрами, як на телефоні? Спробуй місію «⭐ Калькулятор Pro»." }
+    { speaker: "robot", text: "Хочеш калькулятор із кнопками-цифрами, як на телефоні? Наступна місія — «Калькулятор Pro»." }
   ]
 }

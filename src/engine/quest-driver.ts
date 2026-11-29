@@ -20,7 +20,7 @@ const endOf = (result: RunResult): TurnEnd => {
 
 export const engineDriver = (engine: Engine): DriverFactory => (): Driver => {
   const turn = (act: (sink: EngineSink) => RunResult): Promise<Turn> => {
-    const out = { output: "", scene: "", overflow: false }
+    const out: { output: string; scene: string; overflow: boolean; dialogs: string[] } = { output: "", scene: "", overflow: false, dialogs: [] }
     const result = act({
       ...silentSink,
       chunk: (c) => {
@@ -29,12 +29,15 @@ export const engineDriver = (engine: Engine): DriverFactory => (): Driver => {
       scene: (s) => {
         out.scene = s
       },
+      dialog: (d) => {
+        out.dialogs.push(d)
+      },
       overflow: () => {
         out.overflow = true
       }
     })
     const end: TurnEnd = out.overflow ? "OutputLimit" : endOf(result)
-    return Promise.resolve({ end, output: out.output, scene: out.scene, traceback: result._tag === "Failed" ? result.traceback : "" })
+    return Promise.resolve({ end, output: out.output, scene: out.scene, traceback: result._tag === "Failed" ? result.traceback : "", dialogs: out.dialogs })
   }
   return {
     run: (code, input) => turn((sink) => engine.run({ _tag: "Run", code, inputs: inputLines(input), seed: TestSeed }, sink)),

@@ -12,13 +12,12 @@ import {
   missions,
   normalizeAnswer,
   type ProgramStep,
-  Levels,
-  type Mission,
   showsValue,
   type Step,
   taskSteps,
   topicById,
   topics,
+  trackedWords,
   unknownWords
 } from "../src/quests.ts"
 
@@ -229,22 +228,24 @@ const codesOf = (step: Step): readonly string[] => {
   }
 }
 
-/** Each code of the mission with the words that students do not know at its place. */
-const untaught = (mission: Mission): readonly string[] => {
-  const taught: string[] = []
-  return mission.chapters.flatMap((chapter) =>
-    chapter.steps.flatMap((step) => {
-      if (step.kind === "lesson") taught.push(...step.teaches)
-      return codesOf(step).flatMap((code) => {
-        const words = unknownWords(code, chapter.after, taught)
-        return words.length === 0 ? [] : [`${step.id}: ${words.join(", ")}`]
+/** Each code of the course with the words that no lesson before it explained. The missions go in the course order. */
+const untaught = (): readonly string[] => {
+  const taught = new Set<string>()
+  return missions.flatMap((mission) =>
+    mission.chapters.flatMap((chapter) =>
+      chapter.steps.flatMap((step) => {
+        if (step.kind === "lesson") step.teaches.forEach((w) => taught.add(w))
+        return codesOf(step).flatMap((code) => {
+          const words = unknownWords(code, taught)
+          return words.length === 0 ? [] : [`${mission.id}/${step.id}: ${words.join(", ")}`]
+        })
       })
-    })
+    )
   )
 }
 
-describe("curriculum", () => {
-  test("topics go in the order of the course and have unique ids", () => {
+describe("course order", () => {
+  test("topics go in the order of the school course and have unique ids", () => {
     // Act
     const order = topics.map((t) => t.grade * 100 + t.paragraph)
 
@@ -253,37 +254,34 @@ describe("curriculum", () => {
     expect(new Set(topics.map((t) => t.id)).size).toBe(topics.length)
   })
 
-  test.each(missions.map((m) => [m.id, m] as const))("chapters of %s name known topics in the order of the course", (_, m) => {
+  test("chapters name known school topics", () => {
     // Act
-    const places = m.chapters.map((c) => topics.findIndex((t) => t.id === c.after))
+    const unknown = missions.flatMap((m) => m.chapters.flatMap((c) => c.fits.filter((id) => topicById(id) === undefined)))
 
     // Assert
-    expect(m.chapters.filter((c) => topicById(c.after) === undefined).map((c) => c.id)).toEqual([])
-    expect(places).toEqual([...places].sort((a, b) => a - b))
+    expect(unknown).toEqual([])
   })
 
-  test.each(missions.map((m) => [m.id, m] as const))("%s uses only what students know at each step", (_, m) => {
+  test("every program uses only words that a lesson before it explained", () => {
     // Act & Assert
-    expect(untaught(m)).toEqual([])
+    expect(untaught()).toEqual([])
   })
 
-  test.each(missions.filter((m) => m.level === Levels.Base).map((m) => [m.id, m] as const))(
-    "lessons of the base mission %s teach nothing beyond the school topics",
-    (_, m) => {
-      // Act
-      const teaching = allSteps(m).flatMap((s) => (s.kind === "lesson" && s.teaches.length > 0 ? [s.id] : []))
+  test("lessons teach only words that the course tracks, each once", () => {
+    // Act
+    const taught = missions.flatMap((m) => allSteps(m).flatMap((s) => (s.kind === "lesson" ? s.teaches : [])))
 
-      // Assert
-      expect(teaching).toEqual([])
-    }
-  )
+    // Assert
+    expect(taught.filter((w) => !trackedWords.has(w))).toEqual([])
+    expect(taught.filter((w, i) => taught.indexOf(w) !== i)).toEqual([])
+  })
 
-  test("finds a word from a later topic and a word that the course does not teach", () => {
+  test("finds a word that no lesson explained yet", () => {
     // Act & Assert
-    expect(unknownWords("n = 3\nwhile n > 0:\n    n = n - 1", "5-29", [])).toEqual(["while"])
-    expect(unknownWords("x = eval(input())", "9-13", [])).toEqual(["eval"])
-    expect(unknownWords("s = input()\nprint(s[1:3], len(s))", "7-10", [])).toEqual(["<slice>"])
-    expect(unknownWords("label.title = 1\ntitle = 2", "5-29", [])).toEqual([".title"])
-    expect(unknownWords("while True:\n    break", "5-29", ["while"])).toEqual(["break"])
+    expect(unknownWords("n = 3\nwhile n > 0:\n    n = n - 1", new Set())).toEqual(["while"])
+    expect(unknownWords("x = eval(input())", new Set(["input"]))).toEqual(["eval"])
+    expect(unknownWords("s = input()\nprint(s[1:3], len(s))", new Set(["input", "print", "len"]))).toEqual(["<slice>"])
+    expect(unknownWords("label.title = 1\ntitle = 2", new Set())).toEqual([".title"])
+    expect(unknownWords("e.get()", new Set([".get"]))).toEqual([])
   })
 })

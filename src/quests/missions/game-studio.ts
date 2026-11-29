@@ -1,0 +1,518 @@
+import type { ConsoleTrial, KnownMistake, Mission } from "../types.ts"
+import { program, trial as windowTrial } from "./window-kit.ts"
+
+/**
+ * Mission «Ігрова студія»: the student joins a small game studio and makes parts of a game. Numbers with `round`
+ * and `abs`, `elif`, functions, a window with `tkinter`, events and message windows, and drawing on a `Canvas`.
+ * It fits the Python topics of grade 7 (paragraphs 8–13) and their practical works.
+ */
+
+const trial = (label: string, input: string, output: string, why: string, mistakes: readonly KnownMistake[]): ConsoleTrial => ({
+  _tag: "Console",
+  label,
+  input,
+  output,
+  why,
+  mistakes
+})
+
+const average = program({
+  id: "average",
+  title: "Середня оцінка гри",
+  story: [
+    { speaker: "narrator", text: "Ти приходиш у маленьку ігрову студію. Тут роблять ігри для школярів, і тобі дають перше завдання." },
+    { speaker: "captain", text: "Я керівниця студії. Троє тестувальників оцінили нашу гру від 1 до 12. Порахуй середню оцінку, округлену до цілого." }
+  ],
+  task: "Програма читає три цілі числа (оцінки) і виводить їхнє середнє, округлене до цілого числа.",
+  solution: "a = int(input())\nb = int(input())\nc = int(input())\nprint(round((a + b + c) / 3))\n",
+  starter: "a = int(input(\"Оцінка 1: \"))\n",
+  trials: [
+    trial("Оцінки 10, 11, 12", "10\n11\n12", "11", "Середнє 10, 11 і 12 — це 11.", [
+      { output: "11.0", why: "Середнє правильне, але треба округлити до цілого: `round(число)`." }
+    ]),
+    trial("Оцінки 9, 10, 10", "9\n10\n10", "10", "29 / 3 = 9.666…, а округлено до цілого — 10.", [
+      { output: "9.666666666666666", why: "Середнє правильне, але треба округлити: `round(число)`." },
+      { output: "9.666666666666667", why: "Середнє правильне, але треба округлити: `round(число)`." },
+      { output: "9", why: "Ділення націло `//` відкидає дробову частину, а не округлює. Поділи звичайним `/` і округли через `round()`." },
+      { output: "22", why: "Без дужок Python спершу ділить `c / 3`, а потім додає. Візьми суму в дужки: `(a + b + c) / 3`." }
+    ]),
+    trial("Оцінки 7, 8, 10", "7\n8\n10", "8", "25 / 3 = 8.333…, а округлено до цілого — 8.", [])
+  ],
+  mustUse: ["round"],
+  hints: [
+    "Суму трьох оцінок візьми в дужки й поділи на 3: `(a + b + c) / 3`.",
+    "`round(x)` округлює число `x` до найближчого цілого."
+  ],
+  clue: "Гра отримала середню оцінку."
+})
+
+const difference = program({
+  id: "difference",
+  title: "Різниця рахунку",
+  story: [
+    { speaker: "robot", text: "У грі двоє гравців. Табло має показувати, на скільки очок один випереджає іншого, і ця різниця завжди додатна." }
+  ],
+  task: "Програма читає два цілі числа (очки двох гравців) і виводить різницю між ними без знака мінус.",
+  solution: "a = int(input())\nb = int(input())\nprint(abs(a - b))\n",
+  starter: "",
+  trials: [
+    trial("5 і 3", "5\n3", "2", "Різниця між 5 і 3 — це 2.", []),
+    trial("3 і 15", "3\n15", "12", "Різниця між 3 і 15 — це 12, без мінуса.", [
+      { output: "-12", why: "Різниця вийшла з мінусом. `abs()` прибирає знак: `abs(a - b)`." }
+    ]),
+    trial("Нічия 7 і 7", "7\n7", "0", "Коли очок порівну, різниця 0.", [])
+  ],
+  mustUse: ["abs"],
+  hints: ["Відніми одне число від іншого.", "`abs(a - b)` дає різницю без знака мінус."],
+  clue: "Табло показує, хто попереду і на скільки."
+})
+
+const rank = program({
+  id: "rank",
+  title: "Звання гравця",
+  story: [
+    { speaker: "captain", text: "Гравці отримують звання за очки: до 10 — «Новачок», від 10 до 49 — «Гравець», від 50 — «Майстер»." }
+  ],
+  task: "Програма читає ціле число (очки) і виводить звання: `Новачок`, якщо очок менше за 10; `Гравець`, якщо менше за 50; інакше `Майстер`.",
+  solution: "score = int(input())\nif score < 10:\n    print(\"Новачок\")\nelif score < 50:\n    print(\"Гравець\")\nelse:\n    print(\"Майстер\")\n",
+  starter: "score = int(input(\"Очки: \"))\n",
+  trials: [
+    trial("3 очки", "3", "Новачок", "З 3 очками гравець — `Новачок`.", []),
+    trial("Рівно 10", "10", "Гравець", "10 очок — це вже `Гравець`: новачок лише тоді, коли менше за 10.", []),
+    trial("49 очок", "49", "Гравець", "49 очок — ще `Гравець`.", [
+      { output: "Гравець\nМайстер", why: "Програма вивела два звання. Пиши `elif` і `else`, тоді спрацює лише одна гілка." }
+    ]),
+    trial("Рівно 50", "50", "Майстер", "50 очок — це вже `Майстер`.", []),
+    trial("120 очок", "120", "Майстер", "120 очок — `Майстер`.", [
+      { output: "Гравець\nМайстер", why: "Програма вивела два звання. Пиши `elif` і `else`, тоді спрацює лише одна гілка." }
+    ])
+  ],
+  mustUse: ["elif"],
+  hints: [
+    "Перша умова: `if score < 10:`.",
+    "Друга: `elif score < 50:` — сюди потраплять лише ті, у кого 10 і більше.",
+    "Усе інше — `else:`."
+  ],
+  clue: "Гравці отримують звання."
+})
+
+const areas = program({
+  id: "areas",
+  title: "Коло чи квадрат",
+  story: [
+    { speaker: "robot", text: "У грі є щити: круглий і квадратний. Гравець вибирає той, що має більшу площу. Порахуємо площі функціями." }
+  ],
+  task:
+    "Напиши функції `circle_area(r)` (площа кола: 3.14 · r · r) і `square_area(a)` (площа квадрата: a · a), які повертають площу через `return`. Програма читає два цілі числа r і a і виводить `Коло`, якщо площа кола більша, `Квадрат`, якщо більша площа квадрата, і `Однаково`, якщо площі рівні.",
+  solution:
+    "def circle_area(r):\n    return 3.14 * r * r\n\ndef square_area(a):\n    return a * a\n\nr = int(input())\na = int(input())\nif circle_area(r) > square_area(a):\n    print(\"Коло\")\nelif circle_area(r) < square_area(a):\n    print(\"Квадрат\")\nelse:\n    print(\"Однаково\")\n",
+  starter: "def circle_area(r):\n    return 3.14 * r * r\n",
+  trials: [
+    trial("r = 1, a = 1", "1\n1", "Коло", "Площа кола 3.14, площа квадрата 1: більше в кола.", []),
+    trial("r = 1, a = 2", "1\n2", "Квадрат", "Площа кола 3.14, площа квадрата 4: більше в квадрата.", []),
+    trial("r = 10, a = 10", "10\n10", "Коло", "Площа кола 314, площа квадрата 100.", []),
+    trial("r = 0, a = 0", "0\n0", "Однаково", "Обидві площі 0, тож вони однакові.", [])
+  ],
+  mustUse: ["def", "return"],
+  hints: [
+    "Друга функція схожа на першу: `def square_area(a):` і `return a * a`.",
+    "Функцію викликають із числом у дужках: `circle_area(r)` дає площу кола.",
+    "Порівняй `circle_area(r)` і `square_area(a)` через `if`, `elif` і `else`."
+  ],
+  clue: "Щити гри мають правильні площі."
+})
+
+const discount = program({
+  id: "discount",
+  title: "Знижка в ігровій крамниці",
+  story: [
+    { speaker: "captain", text: "У крамниці гри діє акція: покупка від 1000 монет дешевшає на 10 %. Зроби функцію, що рахує ціну зі знижкою." }
+  ],
+  task: "Напиши функцію `final(price)`, яка повертає ціну зі знижкою 10 %, якщо `price` не менша за 1000, і саму `price` інакше. Програма читає ціле число (ціну) і виводить `final(price)`.",
+  solution: "def final(price):\n    if price >= 1000:\n        return price * 0.9\n    else:\n        return price\n\nprice = int(input())\nprint(final(price))\n",
+  starter: "def final(price):\n",
+  trials: [
+    trial("1200 монет", "1200", "1080.0", "1200 − 10 % = 1080.0.", [
+      { output: "120.0", why: "Функція повернула саму знижку. Ціна зі знижкою — це `price * 0.9` (або `price - price * 0.1`)." }
+    ]),
+    trial("500 монет", "500", "500", "Покупка до 1000 монет без знижки: 500.", [
+      { output: "450.0", why: "Знижка діє лише від 1000 монет. Перевір умову `if price >= 1000:`." }
+    ]),
+    trial("Рівно 1000", "1000", "900.0", "Від 1000 монет знижка вже діє: 900.0. Використай `>=`, а не `>`.", [])
+  ],
+  mustUse: ["def", "return"],
+  hints: [
+    "Усередині функції: `if price >= 1000:` і `return price * 0.9`.",
+    "Інакше (`else:`) — `return price`.",
+    "Виклик: `print(final(price))`."
+  ],
+  clue: "Крамниця рахує знижки сама."
+})
+
+const QUIZ = `from tkinter import *
+
+root = Tk()
+root.title("Вікторина 7-Б")
+root.geometry("400x300")
+root["bg"] = "yellow"
+root.mainloop()
+`
+
+const quizWindow = program({
+  id: "quiz-window",
+  title: "Вікно гри",
+  story: [{ speaker: "robot", text: "Справжня гра має своє вікно. Зробимо вікно для шкільної вікторини." }],
+  task: "Створи вікно із заголовком `Вікторина 7-Б`, розміром 400 на 300 пікселів і жовтим фоном (`yellow`).",
+  solution: QUIZ,
+  starter: "from tkinter import *\n\nroot = Tk()\n",
+  trials: [
+    windowTrial("Вікно вікторини", [], [
+      { _tag: "Title", text: "Вікторина 7-Б" },
+      { _tag: "Size", width: 400, height: 300 },
+      { _tag: "Background", color: "yellow" }
+    ], "Задай заголовок `root.title(…)`, розмір `root.geometry(\"400x300\")` і фон `root[\"bg\"] = \"yellow\"`.")
+  ],
+  mustUse: ["Tk", "mainloop"],
+  hints: [
+    "Заголовок: `root.title(\"Вікторина 7-Б\")`.",
+    "Розмір пишуть із літерою x між числами: `root.geometry(\"400x300\")`.",
+    "Фон: `root[\"bg\"] = \"yellow\"`. Останній рядок — `root.mainloop()`."
+  ],
+  clue: "Гра має своє вікно."
+})
+
+const CHAMELEON = `from tkinter import *
+from tkinter.messagebox import *
+
+def click(event):
+    root["bg"] = "green"
+
+def key(event):
+    showinfo("Хамелеон", "Рівень пройдено!")
+
+root = Tk()
+root.title("Хамелеон")
+root.geometry("300x200")
+root.bind("<1>", click)
+root.bind("<KeyPress>", key)
+root.mainloop()
+`
+
+const chameleon = program({
+  id: "chameleon",
+  title: "Гра «Хамелеон»",
+  story: [{ speaker: "captain", text: "Наша нова гра — «Хамелеон». Вікно змінює колір від клацання і вітає гравця, коли той натискає клавішу." }],
+  task: "Зроби вікно «Хамелеон». Клацання мишею у вікні робить фон зеленим (`green`). Натискання будь-якої клавіші показує вікно повідомлення з текстом `Рівень пройдено!`.",
+  solution: CHAMELEON,
+  starter: "from tkinter import *\nfrom tkinter.messagebox import *\n\nroot = Tk()\nroot.title(\"Хамелеон\")\nroot.geometry(\"300x200\")\nroot.mainloop()\n",
+  trials: [
+    windowTrial("Клацання у вікні", [{ _tag: "Tap", x: 150, y: 100 }], [{ _tag: "Background", color: "green" }],
+      "Після клацання фон має стати зеленим. Прив'яжи функцію до клацання: `root.bind(\"<1>\", click)`."),
+    windowTrial("Натискання клавіші", [{ _tag: "Key", key: "a" }], [{ _tag: "Message", text: "Рівень пройдено" }],
+      "Після натискання клавіші має з'явитися повідомлення. Прив'яжи функцію: `root.bind(\"<KeyPress>\", key)`, а в ній виклич `showinfo(…)`.")
+  ],
+  mustUse: ["bind", "showinfo"],
+  hints: [
+    "Функція-обробник отримує подію: `def click(event):`.",
+    "Усередині `click` зміни фон: `root[\"bg\"] = \"green\"`.",
+    "`showinfo(\"Хамелеон\", \"Рівень пройдено!\")` показує повідомлення. Не забудь `from tkinter.messagebox import *`."
+  ],
+  clue: "Хамелеон змінює колір і вітає гравця."
+})
+
+const GROW = `from tkinter import *
+
+def grow(event):
+    root.geometry("500x400")
+    root.title("Великий екран")
+
+root = Tk()
+root.title("Гра")
+root.geometry("300x200")
+root.bind("<Return>", grow)
+root.mainloop()
+`
+
+const grow = program({
+  id: "grow",
+  title: "Великий екран",
+  story: [{ speaker: "robot", text: "Гравці просять кнопку для великого екрана. Нехай це буде клавіша Enter." }],
+  task: "Зроби вікно із заголовком `Гра` розміром 300 на 200. Коли натискають Enter (`<Return>`), вікно стає 500 на 400 і отримує заголовок `Великий екран`. Інші клавіші нічого не змінюють.",
+  solution: GROW,
+  starter: "",
+  trials: [
+    windowTrial("Натиснули Enter", [{ _tag: "Key", key: "Enter" }], [{ _tag: "Size", width: 500, height: 400 }, { _tag: "Title", text: "Великий екран" }],
+      "Після Enter вікно має стати 500x400 із заголовком «Великий екран». Прив'яжи функцію до `<Return>`."),
+    windowTrial("Натиснули іншу клавішу", [{ _tag: "Key", key: "a" }], [{ _tag: "Size", width: 300, height: 200 }],
+      "Інші клавіші не мають змінювати вікно. Прив'яжи функцію саме до `<Return>`, а не до `<KeyPress>`.")
+  ],
+  mustUse: ["bind"],
+  hints: [
+    "На початку: `root.geometry(\"300x200\")`.",
+    "У функції `def grow(event):` зміни розмір і заголовок.",
+    "`root.bind(\"<Return>\", grow)` — функція спрацює лише від Enter."
+  ],
+  clue: "Гра вміє розгортатися на великий екран."
+})
+
+const COVER = `from tkinter import *
+
+root = Tk()
+root.title("Обкладинка гри")
+c = Canvas(root, width=400, height=300, bg="white")
+c.pack()
+c.create_rectangle(100, 200, 220, 300, fill="orange")
+c.create_polygon(100, 200, 220, 200, 160, 130, fill="brown")
+c.create_oval(260, 30, 320, 90, fill="yellow")
+root.mainloop()
+`
+
+const cover = program({
+  id: "cover",
+  title: "Обкладинка гри",
+  story: [{ speaker: "captain", text: "Грі потрібна обкладинка: будиночок під сонцем. Намалюй її на полотні." }],
+  task: "Створи полотно (`Canvas`) 400 на 300 і намалюй на ньому будиночок: помаранчевий прямокутник (`orange`), коричневий дах-трикутник (`brown`, `create_polygon`) і жовте сонце-коло (`yellow`, `create_oval`).",
+  solution: COVER,
+  starter: "from tkinter import *\n\nroot = Tk()\nroot.title(\"Обкладинка гри\")\n",
+  trials: [
+    windowTrial("Обкладинка", [], [
+      { _tag: "Draws", shape: "rectangle", fill: "orange", count: 1 },
+      { _tag: "Draws", shape: "polygon", fill: "brown", count: 1 },
+      { _tag: "Draws", shape: "oval", fill: "yellow", count: 1 }
+    ], "Перевір фігури й кольори: `fill=\"orange\"`, `fill=\"brown\"`, `fill=\"yellow\"`. І не забудь `c.pack()`.")
+  ],
+  mustUse: ["Canvas"],
+  hints: [
+    "Полотно: `c = Canvas(root, width=400, height=300, bg=\"white\")` і `c.pack()`.",
+    "Прямокутник задають двома кутами: `c.create_rectangle(100, 200, 220, 300, fill=\"orange\")`.",
+    "Трикутник — три точки: `c.create_polygon(100, 200, 220, 200, 160, 130, fill=\"brown\")`."
+  ],
+  clue: "Обкладинка гри готова."
+})
+
+const FOREST = `from tkinter import *
+
+def tree(x, y, a):
+    c.create_polygon(x, y, x + a, y, x + a // 2, y - 100, fill="green")
+
+root = Tk()
+root.title("Ліс")
+c = Canvas(root, width=400, height=300, bg="white")
+c.pack()
+tree(10, 290, 80)
+tree(140, 290, 120)
+tree(300, 260, 60)
+root.mainloop()
+`
+
+const forest = program({
+  id: "forest",
+  title: "Ліс для рівня",
+  story: [{ speaker: "robot", text: "Для рівня гри потрібен ліс. Малювати кожну ялинку окремо довго, тому зробимо функцію `tree`." }],
+  task: "Напиши функцію `tree(x, y, a)`, яка малює зелену ялинку-трикутник (`green`): основа від (x; y) до (x + a; y), верхівка на 100 пікселів вище середини основи. Намалюй нею щонайменше три ялинки.",
+  solution: FOREST,
+  starter: "from tkinter import *\n\nroot = Tk()\nc = Canvas(root, width=400, height=300, bg=\"white\")\nc.pack()\n\nroot.mainloop()\n",
+  trials: [
+    windowTrial("Три ялинки", [], [{ _tag: "Draws", shape: "polygon", fill: "green", count: 3 }],
+      "На полотні мають бути щонайменше три зелені трикутники. Виклич функцію `tree` тричі.")
+  ],
+  mustUse: ["def"],
+  hints: [
+    "Верхівка ялинки — точка `(x + a // 2, y - 100)`.",
+    "`def tree(x, y, a):` і в ній `c.create_polygon(x, y, x + a, y, x + a // 2, y - 100, fill=\"green\")`.",
+    "Виклич функцію тричі з різними числами: `tree(10, 290, 80)`."
+  ],
+  clue: "Рівень гри має свій ліс."
+})
+
+export const gameStudio: Mission = {
+  id: "game-studio",
+  title: "Ігрова студія",
+  summary:
+    "Тебе взяли в маленьку ігрову студію. Порахуй оцінки гри, дай гравцям звання, напиши функції для щитів і знижок, а потім зроби вікно гри, «Хамелеона» з подіями й обкладинку на полотні.",
+  file: "студія.py",
+  chapters: [
+    {
+      id: "numbers",
+      title: "Оцінки гри",
+      fits: ["7-8"],
+      topics: "/, round, abs",
+      steps: [
+        {
+          kind: "lesson",
+          id: "round-lesson",
+          title: "Дробові числа",
+          story: [{ speaker: "robot", text: "Ділення в Python часто дає дробове число. Його зручно округлювати." }],
+          explain: [
+            "`/` завжди дає дробове число (тип `float`): `7 / 2` — це `3.5`, а `6 / 2` — це `3.0`.",
+            "`round(x)` округлює `x` до найближчого цілого: `round(9.67)` — це `10`, а `round(8.33)` — це `8`.",
+            "`abs(x)` дає число без знака мінус: `abs(-5)` — це `5`, а `abs(5)` — теж `5`."
+          ],
+          syntax: "round(число)\nabs(число)",
+          notes: [
+            { code: "round(9.67)", text: "`10`" },
+            { code: "7 / 2", text: "`3.5`" },
+            { code: "abs(3 - 10)", text: "`7`" }
+          ],
+          example: "a = 29\nb = 3\nprint(\"Частка:\", a / b)\nprint(\"Округлено:\", round(a / b))\nprint(\"Різниця без знака:\", abs(b - a))\n",
+          teaches: ["round", "abs"]
+        },
+        average,
+        difference
+      ]
+    },
+    {
+      id: "ranks",
+      title: "Звання",
+      fits: ["6-20", "7-9"],
+      topics: "if, elif, else",
+      steps: [
+        {
+          kind: "lesson",
+          id: "elif-lesson",
+          title: "Кілька гілок",
+          story: [{ speaker: "robot", text: "Коли варіантів більше двох, між `if` і `else` ставлять `elif`." }],
+          explain: [
+            "`elif` — це скорочення від «else if»: «а інакше, якщо…». Таких гілок може бути скільки завгодно.",
+            "Python перевіряє умови згори вниз і виконує лише першу правдиву гілку. Решту він пропускає.",
+            "`else` в кінці спрацює, коли жодна умова не правдива."
+          ],
+          syntax: "if умова1:\n    дії\nelif умова2:\n    дії\nelse:\n    дії",
+          notes: [
+            { code: "if t < 0:", text: "Якщо мороз…" },
+            { code: "elif t < 15:", text: "…а інакше, якщо прохолодно…" },
+            { code: "else:", text: "…а інакше тепло." }
+          ],
+          example: "t = int(input(\"Температура: \"))\nif t < 0:\n    print(\"Мороз\")\nelif t < 15:\n    print(\"Прохолодно\")\nelse:\n    print(\"Тепло\")\n",
+          teaches: ["elif"]
+        },
+        rank
+      ]
+    },
+    {
+      id: "functions",
+      title: "Функції",
+      fits: ["7-10"],
+      topics: "def, return",
+      steps: [
+        {
+          kind: "lesson",
+          id: "def-lesson",
+          title: "Свої функції",
+          story: [{ speaker: "robot", text: "Функція — це програма в програмі. Її пишуть один раз, а викликають скільки треба." }],
+          explain: [
+            "`def назва(параметри):` створює функцію. Рядки з відступом — її тіло: вони виконуються, коли функцію викликають.",
+            "`return значення` повертає результат. Тоді виклик функції можна вивести, покласти в змінну чи порівняти: `print(area(3, 4))`.",
+            "Функцію треба описати вище за місце, де її викликають."
+          ],
+          syntax: "def назва(a, b):\n    дії\n    return результат",
+          notes: [
+            { code: "def area(a, b):", text: "Функція з двома параметрами." },
+            { code: "return a * b", text: "Повертає добуток." },
+            { code: "s = area(3, 4)", text: "Виклик: у `s` буде `12`." }
+          ],
+          example: "def perimeter(a, b):\n    return 2 * (a + b)\n\ndef area(a, b):\n    return a * b\n\nprint(\"Периметр:\", perimeter(30, 20))\nprint(\"Площа:\", area(30, 20))\n",
+          teaches: ["def", "return"]
+        },
+        areas,
+        discount
+      ]
+    },
+    {
+      id: "window",
+      title: "Вікно гри",
+      fits: ["7-11"],
+      topics: "tkinter, Tk, title, geometry, bg",
+      steps: [
+        {
+          kind: "lesson",
+          id: "tk-lesson",
+          title: "Вікно програми",
+          story: [{ speaker: "robot", text: "Модуль `tkinter` малює вікна. Підключимо його й зробимо перше вікно." }],
+          explain: [
+            "`from tkinter import *` підключає модуль для вікон. `root = Tk()` створює головне вікно.",
+            "`root.title(\"…\")` задає заголовок, `root.geometry(\"400x300\")` — ширину й висоту в пікселях.",
+            "`root[\"bg\"] = \"yellow\"` змінює колір фону. Кольори пишуть англійською: `red`, `green`, `blue`, `yellow`, `white`.",
+            "Останній рядок — `root.mainloop()`: вікно чекає дій людини, доки його не закриють."
+          ],
+          syntax: "from tkinter import *\nroot = Tk()\nroot.title(\"Заголовок\")\nroot.geometry(\"400x300\")\nroot.mainloop()",
+          notes: [
+            { code: "root = Tk()", text: "Створює вікно." },
+            { code: "root.geometry(\"300x200\")", text: "Розмір 300 на 200." },
+            { code: "root[\"bg\"] = \"green\"", text: "Зелений фон." },
+            { code: "root.mainloop()", text: "Тримає вікно відкритим." }
+          ],
+          example: "from tkinter import *\n\nroot = Tk()\nroot.title(\"Моя гра\")\nroot.geometry(\"300x200\")\nroot[\"bg\"] = \"lightblue\"\nroot.mainloop()\n",
+          teaches: ["from", "import", "tkinter", "Tk", ".title", ".geometry", ".mainloop"]
+        },
+        quizWindow
+      ]
+    },
+    {
+      id: "events",
+      title: "Події",
+      fits: ["7-12"],
+      topics: "bind, event, showinfo",
+      steps: [
+        {
+          kind: "lesson",
+          id: "event-lesson",
+          title: "Події та повідомлення",
+          story: [{ speaker: "robot", text: "Гра відповідає гравцеві: на клацання, на клавіші. Це події, а функції, що на них відповідають, — обробники." }],
+          explain: [
+            "`root.bind(\"<1>\", click)` каже: коли клацнуть лівою кнопкою миші, виклич функцію `click`. Назву функції пиши без дужок.",
+            "`\"<KeyPress>\"` — будь-яка клавіша, `\"<Return>\"` — лише Enter, `\"<space>\"` — пробіл.",
+            "Обробник отримує подію в параметрі: `def click(event):`.",
+            "`from tkinter.messagebox import *` підключає вікна повідомлень: `showinfo(\"Заголовок\", \"Текст\")`.",
+            "Рядок із літерою `f` перед лапками підставляє значення змінних у фігурних дужках: `f\"Рахунок: {score}\"`."
+          ],
+          syntax: "def click(event):\n    дії\n\nroot.bind(\"<1>\", click)",
+          notes: [
+            { code: "root.bind(\"<1>\", f)", text: "Клацання мишею." },
+            { code: "root.bind(\"<KeyPress>\", f)", text: "Будь-яка клавіша." },
+            { code: "root.bind(\"<Return>\", f)", text: "Клавіша Enter." },
+            { code: "showinfo(\"Гра\", \"Привіт\")", text: "Вікно повідомлення." }
+          ],
+          example: "from tkinter import *\nfrom tkinter.messagebox import *\n\ndef hello(event):\n    name = \"гравцю\"\n    showinfo(\"Гра\", f\"Привіт, {name}!\")\n\nroot = Tk()\nroot.title(\"Натисни Enter\")\nroot.geometry(\"300x200\")\nroot.bind(\"<Return>\", hello)\nroot.mainloop()\n",
+          teaches: [".bind", "messagebox", "showinfo", "<f-string>"]
+        },
+        chameleon,
+        grow
+      ]
+    },
+    {
+      id: "canvas",
+      title: "Малюємо на полотні",
+      fits: ["7-13"],
+      topics: "Canvas, create_rectangle, create_oval, create_polygon",
+      steps: [
+        {
+          kind: "lesson",
+          id: "canvas-lesson",
+          title: "Полотно",
+          story: [{ speaker: "robot", text: "На полотні `Canvas` малюють фігури за координатами. Відлік іде від лівого верхнього кута, а вісь y дивиться вниз." }],
+          explain: [
+            "`c = Canvas(root, width=400, height=300, bg=\"white\")` створює полотно, а `c.pack()` ставить його у вікно.",
+            "`c.create_rectangle(x1, y1, x2, y2)` малює прямокутник за двома протилежними кутами, `c.create_oval(…)` — овал у такому прямокутнику.",
+            "`c.create_polygon(x1, y1, x2, y2, x3, y3)` з'єднує точки в многокутник, `c.create_line(…)` малює лінію.",
+            "`fill=\"green\"` задає колір заливки, `outline` — колір контуру, `width` — товщину лінії."
+          ],
+          syntax: "c = Canvas(root, width=400, height=300)\nc.pack()\nc.create_oval(x1, y1, x2, y2, fill=\"колір\")",
+          notes: [
+            { code: "c.create_rectangle(10, 10, 110, 60)", text: "Прямокутник 100 на 50." },
+            { code: "c.create_oval(0, 0, 50, 50, fill=\"red\")", text: "Червоне коло." },
+            { code: "c.create_line(0, 0, 400, 300, width=3)", text: "Товста лінія через полотно." }
+          ],
+          example: "from tkinter import *\n\nroot = Tk()\nc = Canvas(root, width=300, height=200, bg=\"white\")\nc.pack()\nc.create_rectangle(20, 120, 120, 190, fill=\"orange\")\nc.create_oval(200, 20, 260, 80, fill=\"yellow\", outline=\"orange\", width=3)\nc.create_line(0, 195, 300, 195, width=4)\nroot.mainloop()\n",
+          teaches: ["Canvas", ".pack", "create_rectangle", "create_oval", "create_polygon", "create_line", "width"]
+        },
+        cover,
+        forest
+      ]
+    }
+  ],
+  ending: [
+    { speaker: "captain", text: "Чудова робота! Гра готова: з оцінками, званнями, крамницею, вікном, «Хамелеоном» і обкладинкою." },
+    { speaker: "robot", text: "Наступна місія — «Свій калькулятор»: кнопки, написи й поля для введення." }
+  ]
+}

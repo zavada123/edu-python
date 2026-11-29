@@ -1,10 +1,14 @@
 import type { Mission } from "../types.ts"
 import { calculator } from "./calculator.ts"
 import { calculatorPro } from "./calculator-pro.ts"
+import { gameStudio } from "./game-studio.ts"
 import { spaceStation } from "./space-station.ts"
 import { stationSecrets } from "./station-secrets.ts"
 
-export { calculator, calculatorPro, spaceStation, stationSecrets }
+export { calculator, calculatorPro, gameStudio, spaceStation, stationSecrets }
 
-/** All missions in the order of the school course. A bonus mission comes after the base mission that it extends. */
-export const missions: readonly Mission[] = [spaceStation, stationSecrets, calculator, calculatorPro]
+/**
+ * The course: all missions in the order that is best to learn Python. A mission uses only what the lessons of the
+ * missions before it explained. The teacher picks chapters for a school topic by `Chapter.fits`.
+ */
+export const missions: readonly Mission[] = [spaceStation, stationSecrets, gameStudio, calculator, calculatorPro]

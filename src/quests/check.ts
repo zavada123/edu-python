@@ -4,8 +4,9 @@
  */
 import { parser } from "@lezer/python"
 import { explainError } from "../core/errors.ts"
-import { decodeScene, TkManagerKinds, type TkScene, type TkWidget } from "../core/tk-scene.ts"
-import type { TkInput } from "../engine/protocol.ts"
+import { keyChar, keyCode, keysym } from "../core/tk-input.ts"
+import { decodeDialog, decodeScene, type TkDialog, TkManagerKinds, type TkScene, type TkWidget } from "../core/tk-scene.ts"
+import { KeyKinds, MouseKinds, type TkInput } from "../engine/protocol.ts"
 import { type Driver, type DriverFactory, type Turn, TurnEnds } from "./run.ts"
 import type { AnswerStep, ConsoleTrial, ProgramStep, Trial, WindowAction, WindowCheck, WindowTrial } from "./types.ts"
 
@@ -118,6 +119,30 @@ const inputFor = (scene: TkScene, action: WindowAction): TkInput | string => {
       const button = shownWidgets(scene).find((w) => w.kind === "Button" && w.text.trim() === action.button)
       return button === undefined ? `У вікні немає кнопки з написом «${action.button}».` : { _tag: "Invoke", widget: button.id }
     }
+    case "Key": {
+      const window = scene.windows.find((w) => w.visible)
+      const widget = scene.focus !== 0 ? scene.focus : window === undefined ? 0 : window.id
+      return { _tag: "Key", kind: KeyKinds.Press, widget, keysym: keysym(action.key), char: keyChar(action.key), keycode: keyCode(action.key), modifiers: [] }
+    }
+    case "Tap": {
+      const window = scene.windows.find((w) => w.visible)
+      if (window === undefined) return NO_WINDOW
+      return {
+        _tag: "Mouse",
+        kind: MouseKinds.Press,
+        widget: window.id,
+        item: 0,
+        button: 1,
+        count: 1,
+        buttons: 1,
+        delta: 0,
+        x: action.x,
+        y: action.y,
+        rootX: window.x + action.x,
+        rootY: window.y + action.y,
+        modifiers: []
+      }
+    }
   }
 }
 
@@ -140,8 +165,25 @@ export const showsValue = (text: string, want: string): boolean =>
 
 const quoted = (texts: readonly string[]): string => texts.filter((t) => t.trim() !== "").map((t) => `«${t.trim()}»`).join(", ")
 
-/** A message when the window does not meet the check, or "". `typed`: ids of the fields that the trial filled. */
-const windowProblem = (scene: TkScene, check: WindowCheck, typed: ReadonlySet<number>, why: string): string => {
+/** Names of the shapes of a `Canvas`, for the messages. */
+const shapeNames: Readonly<Record<string, string>> = {
+  rectangle: "прямокутників (`create_rectangle`)",
+  oval: "овалів (`create_oval`)",
+  polygon: "многокутників (`create_polygon`)",
+  line: "ліній (`create_line`)",
+  text: "написів (`create_text`)"
+}
+
+/** What a trial saw: the last state of the windows, the message windows, and the fields that it filled. */
+interface Seen {
+  readonly scene: TkScene
+  readonly dialogs: readonly TkDialog[]
+  readonly typed: ReadonlySet<number>
+}
+
+/** A message when the window does not meet the check, or "". */
+const windowProblem = (seen: Seen, check: WindowCheck, why: string): string => {
+  const { scene, typed } = seen
   switch (check._tag) {
     case "Title": {
       const titles = scene.windows.map((w) => w.title)
@@ -157,8 +199,39 @@ const windowProblem = (scene: TkScene, check: WindowCheck, typed: ReadonlySet<nu
       const now = quoted(shown.map((w) => w.text))
       return `${why} Треба, щоб вікно показало ${check.text}${now === "" ? "." : `, а воно показує: ${now}.`}`
     }
+    case "Size": {
+      const window = scene.windows.find((w) => w.visible)
+      if (window !== undefined && window.width === check.width && window.height === check.height) return ""
+      const now = window === undefined || window.width < 0 ? "розмір не задано" : `зараз ${window.width}x${window.height}`
+      return `Вікно має бути ${check.width}x${check.height} (${now}). ${why}`
+    }
+    case "Background": {
+      const window = scene.windows.find((w) => w.visible)
+      const bg = window === undefined ? "" : window.bg.toLowerCase()
+      return bg === check.color.toLowerCase() ? "" : `Фон вікна має бути «${check.color}»${bg === "" ? "" : `, а він «${bg}»`}. ${why}`
+    }
+    case "Message": {
+      const want = check.text.toLowerCase()
+      if (seen.dialogs.some((d) => d.title.toLowerCase().includes(want) || d.message.toLowerCase().includes(want))) return ""
+      return seen.dialogs.length === 0
+        ? `Вікно повідомлення не з'явилося. ${why}`
+        : `Вікно повідомлення з'явилося, але в ньому немає «${check.text}». ${why}`
+    }
+    case "Draws": {
+      const items = shownWidgets(scene).filter((w) => w.kind === "Canvas").flatMap((w) => w.items)
+      const fits = items.filter((i) => i.type === check.shape && !i.hidden && (check.fill === "" || i.fill.toLowerCase() === check.fill.toLowerCase()))
+      if (fits.length >= check.count) return ""
+      const color = check.fill === "" ? "" : ` кольору «${check.fill}»`
+      return `На полотні має бути щонайменше ${check.count} ${shapeNames[check.shape] ?? check.shape}${color}, а є ${fits.length}. ${why}`
+    }
   }
 }
+
+const dialogsOf = (turn: Turn): readonly TkDialog[] =>
+  turn.dialogs.flatMap((json) => {
+    const dialog = decodeDialog(json)
+    return dialog._tag === "Some" ? [dialog.value] : []
+  })
 
 const NO_WINDOW = "Вікно не відкрилося або закрилося. Перевір, що програма створює вікно `Tk()` і закінчується рядком `root.mainloop()` (з назвою твого вікна)."
 
@@ -169,6 +242,7 @@ const runWindow = async (driver: Driver, code: string, trial: WindowTrial): Prom
   if (problem !== "") return wrong(problem)
   let scene = first.end === TurnEnds.Waiting ? sceneOf(first.scene) : null
   const typed = new Set<number>()
+  const dialogs: TkDialog[] = [...dialogsOf(first)]
   for (const action of trial.actions) {
     if (scene === null) return wrong(NO_WINDOW)
     const input = inputFor(scene, action)
@@ -177,11 +251,12 @@ const runWindow = async (driver: Driver, code: string, trial: WindowTrial): Prom
     const turn = await driver.event(input)
     const failed = turnProblem(turn, code)
     if (failed !== "") return wrong(failed)
+    dialogs.push(...dialogsOf(turn))
     scene = turn.end !== TurnEnds.Waiting ? null : turn.scene === "" ? scene : sceneOf(turn.scene)
   }
   if (scene === null) return wrong(NO_WINDOW)
-  const current = scene
-  const message = trial.expect.map((c) => windowProblem(current, c, typed, trial.why)).find((m) => m !== "")
+  const seen: Seen = { scene, dialogs, typed }
+  const message = trial.expect.map((c) => windowProblem(seen, c, trial.why)).find((m) => m !== "")
   return message === undefined ? { _tag: "Passed", label: trial.label } : wrong(message)
 }
 

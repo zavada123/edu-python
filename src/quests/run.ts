@@ -30,6 +30,8 @@ export interface Turn {
   readonly scene: string
   /** For `Failed`: the traceback. "" otherwise. */
   readonly traceback: string
+  /** Message windows of `tkinter.messagebox` that the program showed in this turn (JSON). */
+  readonly dialogs: readonly string[]
 }
 
 export interface Driver {
@@ -44,6 +46,7 @@ export type DriverFactory = () => Driver
 interface Pending {
   output: string
   scene: string
+  dialogs: string[]
   resolve: (turn: Turn) => void
 }
 
@@ -59,7 +62,7 @@ export const workerDriver = (createWorker: WorkerFactory): DriverFactory => () =
     const p = state.pending
     if (p === null) return
     state.pending = null
-    p.resolve({ end, output: p.output, scene: p.scene, traceback })
+    p.resolve({ end, output: p.output, scene: p.scene, traceback, dialogs: p.dialogs })
   }
   const startTimer = () => {
     stopTimer()
@@ -78,6 +81,7 @@ export const workerDriver = (createWorker: WorkerFactory): DriverFactory => () =
         if (p === null) return
         p.output += message.chunks.filter((c) => c.kind === ChunkKinds.Output).map((c) => c.text).join("")
         p.scene = message.scenes.at(-1) ?? p.scene
+        p.dialogs.push(...message.dialogs)
         return
       case "Checked":
         return
@@ -97,7 +101,7 @@ export const workerDriver = (createWorker: WorkerFactory): DriverFactory => () =
   const port = createWorker(onMessage)
   const turn = (send: () => void): Promise<Turn> =>
     new Promise((resolve) => {
-      state.pending = { output: "", scene: "", resolve }
+      state.pending = { output: "", scene: "", dialogs: [], resolve }
       send()
     })
   return {

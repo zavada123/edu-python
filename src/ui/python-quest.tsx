@@ -1,13 +1,13 @@
-import { CheckCheck, Lightbulb, RotateCcw } from "lucide-react"
+import { CheckCheck, Lightbulb, Maximize2, Minimize2, RotateCcw } from "lucide-react"
 import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react"
 import type { WorkerFactory } from "../core/session.ts"
 import { answerIsRight, checkProgram, type ProgramVerdict, verdictMessage } from "../quests/check.ts"
 import { allSteps, currentStep, emptyProgress, isStepDone, makeReport, markSolved, taskSteps } from "../quests/progress.ts"
 import { workerDriver } from "../quests/run.ts"
 import { topicLabel } from "../quests/curriculum.ts"
-import { Levels } from "../quests/types.ts"
 import type { LessonStep, Mission, Progress, Report, Step, StoryLine } from "../quests/types.ts"
 import { CodeText } from "./code-text.tsx"
+import { type FullScreen, useFullScreen } from "./full-screen.ts"
 import { Button, ButtonSizes, ButtonVariants, cn } from "./kit.tsx"
 import { PythonRunner } from "./python-runner.tsx"
 import { QuestRobot, TrialList } from "./quest-parts.tsx"
@@ -83,7 +83,7 @@ function Lesson(props: Readonly<{ step: LessonStep }>) {
   )
 }
 
-function QuestMap(props: Readonly<{ mission: Mission; progress: Progress; viewing: string; onOpen: (id: string) => void }>) {
+function QuestMap(props: Readonly<{ mission: Mission; progress: Progress; viewing: string; onOpen: (id: string) => void; screen: FullScreen }>) {
   const tasks = taskSteps(props.mission)
   const done = tasks.filter((s) => isStepDone(props.progress, s.id)).length
   const current = currentStep(props.mission, props.progress)
@@ -93,14 +93,19 @@ function QuestMap(props: Readonly<{ mission: Mission; progress: Progress; viewin
       <div className="epq-head-top">
         <div className="epq-head-text">
           <p className="epq-kicker">
-            {props.mission.level === Levels.Bonus ? <span className="epq-bonus">⭐ Для сильніших</span> : null}
-            Місія · {props.mission.grades} клас
+            Місія курсу Python
           </p>
           <h2 className="epq-title">{props.mission.title}</h2>
         </div>
-        <div className="epq-meter" aria-label={`Виконано ${done} з ${tasks.length}`}>
-          <span><strong>{done}</strong>/{tasks.length}</span>
-          <span className="epq-meter-bar"><span style={{ width: `${percent}%` }} /></span>
+        <div className="epq-head-side">
+          <Button variant={ButtonVariants.Ghost} size={ButtonSizes.Sm} disabled={false} onClick={props.screen.toggle}>
+            {props.screen.full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+            {props.screen.full ? "Вийти з повного екрана" : "На весь екран"}
+          </Button>
+          <div className="epq-meter" aria-label={`Виконано ${done} з ${tasks.length}`}>
+            <span><strong>{done}</strong>/{tasks.length}</span>
+            <span className="epq-meter-bar"><span style={{ width: `${percent}%` }} /></span>
+          </div>
         </div>
       </div>
       <nav className="epq-map" aria-label="Розділи місії">
@@ -114,7 +119,7 @@ function QuestMap(props: Readonly<{ mission: Mission; progress: Progress; viewin
                 {ch.title}
               </span>
               <span className="epq-chapter-topics">{ch.topics}</span>
-              <span className="epq-chapter-after">Після теми: {topicLabel(ch.after)}</span>
+              {ch.fits.length > 0 ? <span className="epq-chapter-after">Теми в школі: {ch.fits.map(topicLabel).join(" · ")}</span> : null}
               <span className="epq-dots">
                 {ch.steps.map((s) => {
                   const solved = isStepDone(props.progress, s.id)
@@ -152,6 +157,8 @@ export function PythonQuest(props: PythonQuestProps) {
   /** The progress after the last change: a check ends later, when the student may have typed more. */
   const latest = useRef(progress)
   const drivers = useMemo(() => workerDriver(props.worker), [props.worker])
+  const shell = useRef<HTMLDivElement>(null)
+  const screen = useFullScreen(shell)
   const steps = allSteps(m)
   const step = steps.find((s) => s.id === viewing)
 
@@ -183,8 +190,8 @@ export function PythonQuest(props: PythonQuestProps) {
     const report = makeReport(m, progress, "")
     const hints = Object.values(progress.hintsUsed).reduce((a, b) => a + b, 0)
     return (
-      <div className="epy epq">
-        <QuestMap mission={m} progress={progress} viewing={viewing} onOpen={open} />
+      <div ref={shell} className={cn("epy epq", screen.full && "epq--full")}>
+        <QuestMap mission={m} progress={progress} viewing={viewing} onOpen={open} screen={screen} />
         <section className="epq-end">
           <QuestRobot size={72} happy />
           <p className="epq-stamp">Місію виконано</p>
@@ -243,8 +250,8 @@ export function PythonQuest(props: PythonQuestProps) {
   const verdict = check._tag === "Done" ? check.verdict : null
 
   return (
-    <div className="epy epq">
-      <QuestMap mission={m} progress={progress} viewing={viewing} onOpen={open} />
+    <div ref={shell} className={cn("epy epq", screen.full && "epq--full")}>
+      <QuestMap mission={m} progress={progress} viewing={viewing} onOpen={open} screen={screen} />
       <div className="epq-grid">
         <section className="epq-task" aria-label="Завдання">
           <p className="epq-step-label">{chapter?.title} · крок {steps.indexOf(step) + 1} з {steps.length}</p>
