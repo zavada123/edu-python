@@ -36,6 +36,10 @@ export type WindowAction =
   | { readonly _tag: "Type"; readonly field: number; readonly text: string }
   /** A click on the button with this text. */
   | { readonly _tag: "Click"; readonly button: string }
+  /** A key pressed in the window, as the browser names it: "a", "Enter", " ", "ArrowUp". */
+  | { readonly _tag: "Key"; readonly key: string }
+  /** A click with the left mouse button on the window at this point (from its top left corner): `bind("<1>", …)`. */
+  | { readonly _tag: "Tap"; readonly x: number; readonly y: number }
 
 /** What the window must have after the actions of a trial. */
 export type WindowCheck =
@@ -48,6 +52,17 @@ export type WindowCheck =
    * "Результат: 5" and "5.0" show 5. Other text matches when the widget text has it, letter case ignored.
    */
   | { readonly _tag: "Shows"; readonly text: string }
+  /** The window has this size (`geometry("400x300")`). */
+  | { readonly _tag: "Size"; readonly width: number; readonly height: number }
+  /** The window has this background colour (`root["bg"] = "yellow"`), letter case ignored. */
+  | { readonly _tag: "Background"; readonly color: string }
+  /** A message window (`showinfo`, `showwarning`, `showerror`) showed this text in its title or message. */
+  | { readonly _tag: "Message"; readonly text: string }
+  /**
+   * A `Canvas` has at least `count` figures of this shape ("rectangle", "oval", "polygon", "line", "text") with
+   * this fill colour; "" for any colour.
+   */
+  | { readonly _tag: "Draws"; readonly shape: string; readonly fill: string; readonly count: number }
 
 /** A window trial: the trainer runs the program, makes the actions in its window and checks the window. */
 export interface WindowTrial {
@@ -113,8 +128,8 @@ export interface LessonStep {
   /** A program that the editor starts with, so that the student can run it at once. */
   readonly example: string
   /**
-   * Words of the lesson that the school topics before the chapter do not teach (see `curriculum.ts`). Only a
-   * bonus mission can teach such words; a lesson of a base mission only repeats what the class knows.
+   * Python words that the lesson explains for the first time in the course (see `curriculum.ts`). A task can use
+   * a word only after a lesson of the course explains it: the missions go one after another, as Python is learned.
    */
   readonly teaches: readonly string[]
 }
@@ -125,28 +140,21 @@ export type Step = TaskStep | LessonStep
 export interface Chapter {
   readonly id: string
   /**
-   * The school topic after which the chapter can be given, e.g. "5-27" (grade 5, paragraph 27). Programs of the
-   * chapter use only what the class knows after this topic, and what the lessons of a bonus mission teach.
+   * School topics that the chapter fits, for the teacher, e.g. ["5-27", "7-9"] (grade 5 paragraph 27, grade 7
+   * paragraph 9). The course does not follow the grades: the teacher picks the chapters for a topic.
    */
-  readonly after: string
+  readonly fits: readonly string[]
   readonly title: string
   /** Python topics of the chapter, for the teacher, e.g. "if, elif, else". */
   readonly topics: string
   readonly steps: readonly Step[]
 }
 
-/** A base mission uses only what the class knows. A bonus mission is for stronger students and teaches more. */
-export const Levels = { Base: "base", Bonus: "bonus" } as const
-export type Level = (typeof Levels)[keyof typeof Levels]
-
 export interface Mission {
   readonly id: string
-  readonly level: Level
   readonly title: string
   /** One paragraph for the mission card. */
   readonly summary: string
-  /** Grades the mission is made for, e.g. "5–8". */
-  readonly grades: string
   /** The name of the program file in the editor, e.g. "станція.py". */
   readonly file: string
   readonly chapters: readonly Chapter[]

@@ -1,11 +1,9 @@
-import { Levels } from "../types.ts"
 import type { Mission } from "../types.ts"
 import { click, keys, program, shows, trial, type } from "./window-kit.ts"
 
 /**
- * Bonus mission «Калькулятор Pro» for stronger students of grades 8–9, after the mission «Свій калькулятор». It
- * teaches what the school topics do not have: `try`/`except`, `.grid()`, `lambda` and `eval`. Each new word has a
- * lesson before the first task that uses it.
+ * Mission «Калькулятор Pro», after «Свій калькулятор»: a calculator that is not afraid of letters, and a keypad
+ * with digits. It teaches what the school topics do not have: `try`/`except`, `.grid()`, `lambda` and `eval`.
  */
 
 const SAFE = `from tkinter import *
@@ -144,14 +142,12 @@ export const calculatorPro: Mission = {
   id: "calculator-pro",
   title: "Калькулятор Pro",
   summary:
-    "Додаткова місія для тих, хто зробив «Свій калькулятор»: калькулятор, що не боїться літер, і клавіатура з цифрами, як на телефоні. Тут ти навчишся `try`, `lambda`, `eval` і сітки `grid`.",
-  level: Levels.Bonus,
-  grades: "8–9",
+    "Продовження «Свого калькулятора»: калькулятор, що не боїться літер, і клавіатура з цифрами, як на телефоні. Тут ти навчишся `try`, `lambda`, `eval` і сітки `grid`.",
   file: "калькулятор_pro.py",
   chapters: [
     {
       id: "errors",
-      after: "8-16",
+      fits: ["8-16"],
       title: "Ловимо помилки",
       topics: "try, except",
       steps: [
@@ -180,7 +176,7 @@ export const calculatorPro: Mission = {
     },
     {
       id: "keypad",
-      after: "8-16",
+      fits: ["8-12", "8-14"],
       title: "Кнопки з цифрами",
       topics: "grid, lambda, eval",
       steps: [
@@ -193,7 +189,8 @@ export const calculatorPro: Mission = {
             "`.grid(row=1, column=2)` ставить елемент у рядок 1 і стовпець 2 сітки. `columnspan=4` розтягує його на 4 стовпці.",
             "`display.insert(END, \"7\")` дописує текст у кінець поля, а `display.delete(0, END)` очищає поле.",
             "`lambda k=key: press(k)` — коротка функція без назви. Так кожна кнопка циклу викликає `press` зі своєю цифрою.",
-            "`eval(\"12+3\")` рахує вираз, записаний у рядку, і дає `15`."
+            "`eval(\"12+3\")` рахує вираз, записаний у рядку, і дає `15`.",
+            "`[\"789/\", \"456*\"]` — список: кілька значень в одних квадратних дужках. `rows[0]` — перше значення, а `rows[0][1]` — друга літера першого рядка. `str(5)` перетворює число на текст `\"5\"`."
           ],
           syntax: "for r in range(4):\n    for c in range(4):\n        Button(root, text=..., command=...).grid(row=r, column=c)",
           notes: [
@@ -203,7 +200,7 @@ export const calculatorPro: Mission = {
             { code: "eval(\"2*21\")", text: "`42`" }
           ],
           example: "from tkinter import *\n\nroot = Tk()\nroot.title(\"Сітка\")\ndisplay = Entry(root)\ndisplay.grid(row=0, column=0, columnspan=3)\n\ndef press(key):\n    display.insert(END, key)\n\nfor i in range(9):\n    key = str(i + 1)\n    Button(root, text=key, width=4, command=lambda k=key: press(k)).grid(row=i // 3 + 1, column=i % 3)\nroot.mainloop()\n",
-          teaches: [".grid", "lambda", "eval"]
+          teaches: [".grid", "lambda", "eval", ".insert", ".delete", "END", "str", "<list>"]
         },
         keypad
       ]

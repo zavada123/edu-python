@@ -1,10 +1,8 @@
-import { Levels } from "../types.ts"
 import type { ConsoleTrial, KnownMistake, Mission, ProgramStep } from "../types.ts"
 
 /**
- * Bonus mission «Таємниці станції» for stronger students of grade 5, after mission 1. It teaches what the class
- * learns later: the loop `while` (grade 6) and the letters of a string by number, `len` (grades 7 and 9). Each new
- * word has a lesson before the first task that uses it.
+ * Mission «Таємниці станції», after «Космічна станція»: the loop `while` and the letters of a string by number,
+ * `len`. Each new word has a lesson before the first task that uses it.
  */
 
 const trial = (label: string, input: string, output: string, why: string, mistakes: readonly KnownMistake[]): ConsoleTrial => ({
@@ -97,14 +95,12 @@ export const stationSecrets: Mission = {
   id: "station-secrets",
   title: "Таємниці станції",
   summary:
-    "Додаткова місія для тих, хто пройшов «Космічну станцію» і хоче більше: шлюз, що питає пароль без кінця, водорості, що ростуть щогодини, і журнал позивних. Тут ти навчишся того, що клас вивчатиме пізніше.",
-  level: Levels.Bonus,
-  grades: "5–6",
+    "Продовження «Космічної станції»: шлюз, що питає пароль без кінця, водорості, що ростуть щогодини, і журнал позивних. Тут ти навчишся циклу `while` і роботи з літерами рядка.",
   file: "таємниці.py",
   chapters: [
     {
       id: "airlock",
-      after: "5-29",
+      fits: ["6-21", "6-22", "8-19"],
       title: "Шлюз",
       topics: "while",
       steps: [
@@ -116,8 +112,7 @@ export const stationSecrets: Mission = {
           explain: [
             "`while умова:` повторює рядки з відступом, доки умова правдива. Щойно вона стане хибною, програма йде далі.",
             "Усередині циклу щось має змінюватися, інакше цикл ніколи не закінчиться. Тренажер зупинить таку програму через 5 секунд.",
-            "`!=` означає «не дорівнює»: `while p != \"зоря\":` — поки пароль не `зоря`.",
-            "Цикл `while` вчать у 6 класі, а ти можеш спробувати вже зараз."
+            "`!=` означає «не дорівнює»: `while p != \"зоря\":` — поки пароль не `зоря`."
           ],
           syntax: "while умова:\n    дії",
           notes: [
@@ -133,7 +128,7 @@ export const stationSecrets: Mission = {
     },
     {
       id: "callsign",
-      after: "5-29",
+      fits: ["9-12"],
       title: "Позивні",
       topics: "len, номери літер",
       steps: [
@@ -144,8 +139,7 @@ export const stationSecrets: Mission = {
           story: [{ speaker: "robot", text: "У рядку кожна літера має свій номер. Це знадобиться для журналу позивних." }],
           explain: [
             "`len(s)` — кількість символів у рядку `s` (пробіли теж рахуються).",
-            "Кожна літера має номер (індекс) від 0: `s[0]` — перша літера, `s[1]` — друга, а `s[-1]` — остання.",
-            "Це вчать у 7 і 9 класах, а ти можеш спробувати вже зараз."
+            "Кожна літера має номер (індекс) від 0: `s[0]` — перша літера, `s[1]` — друга, а `s[-1]` — остання."
           ],
           syntax: "len(s)\ns[0], s[-1]",
           notes: [
@@ -162,6 +156,6 @@ export const stationSecrets: Mission = {
   ],
   ending: [
     { speaker: "captain", text: "Ти розкрив усі таємниці станції. Таких програмістів на борту ще не було!" },
-    { speaker: "robot", text: "Ти знаєш `while`, `len` і номери літер раніше за весь клас. Коли їх почнуть вивчати, тобі буде легко." }
+    { speaker: "robot", text: "Тепер ти знаєш `while`, `len` і номери літер. Наступна місія — «Ігрова студія»." }
   ]
 }

@@ -5,7 +5,6 @@ import { answerIsRight, checkProgram, type ProgramVerdict, verdictMessage } from
 import { allSteps, currentStep, emptyProgress, isStepDone, makeReport, markSolved, taskSteps } from "../quests/progress.ts"
 import { workerDriver } from "../quests/run.ts"
 import { topicLabel } from "../quests/curriculum.ts"
-import { Levels } from "../quests/types.ts"
 import type { LessonStep, Mission, Progress, Report, Step, StoryLine } from "../quests/types.ts"
 import { CodeText } from "./code-text.tsx"
 import { type FullScreen, useFullScreen } from "./full-screen.ts"
@@ -94,8 +93,7 @@ function QuestMap(props: Readonly<{ mission: Mission; progress: Progress; viewin
       <div className="epq-head-top">
         <div className="epq-head-text">
           <p className="epq-kicker">
-            {props.mission.level === Levels.Bonus ? <span className="epq-bonus">⭐ Для сильніших</span> : null}
-            Місія · {props.mission.grades} клас
+            Місія курсу Python
           </p>
           <h2 className="epq-title">{props.mission.title}</h2>
         </div>
@@ -121,7 +119,7 @@ function QuestMap(props: Readonly<{ mission: Mission; progress: Progress; viewin
                 {ch.title}
               </span>
               <span className="epq-chapter-topics">{ch.topics}</span>
-              <span className="epq-chapter-after">Після теми: {topicLabel(ch.after)}</span>
+              {ch.fits.length > 0 ? <span className="epq-chapter-after">Теми в школі: {ch.fits.map(topicLabel).join(" · ")}</span> : null}
               <span className="epq-dots">
                 {ch.steps.map((s) => {
                   const solved = isStepDone(props.progress, s.id)

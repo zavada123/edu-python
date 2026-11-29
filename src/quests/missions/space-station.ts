@@ -1,8 +1,7 @@
-import { Levels } from "../types.ts"
 import type { AnswerStep, ConsoleTrial, KnownMistake, Mission, ProgramStep } from "../types.ts"
 
 /**
- * Mission 1, «Космічна станція «Мрія»», for grade 5 (paragraphs 20–29): the student is the new programmer of the
+ * Mission 1 of the course, «Космічна станція «Мрія»»: the student is the new programmer of the
  * station and repairs its systems with `print`, `input`, arithmetic, `if`, `else` and `for`. Every program is
  * checked by its output on several inputs, so any correct program is accepted.
  */
@@ -298,13 +297,11 @@ export const spaceStation: Mission = {
   title: "Космічна станція «Мрія»",
   summary:
     "Ти новий бортовий програміст орбітальної станції. Налагодь зв'язок із Землею, порахуй запаси, полагодь сигналізацію, шлюз і розшифровувач — і все це програмами на Python.",
-  level: Levels.Base,
-  grades: "5",
   file: "станція.py",
   chapters: [
     {
       id: "contact",
-      after: "5-20",
+      fits: ["5-20", "5-21", "7-8"],
       title: "Зв'язок із Землею",
       topics: "print, арифметика",
       steps: [
@@ -325,7 +322,7 @@ export const spaceStation: Mission = {
             { code: "print(\"Разом:\", 5)", text: "Виводить `Разом: 5` — кома додає пробіл." }
           ],
           example: "print(\"Бортовий комп'ютер увімкнено\")\nprint(\"2 + 3 =\", 2 + 3)\n",
-          teaches: []
+          teaches: ["print"]
         },
         greeting,
         water
@@ -333,7 +330,7 @@ export const spaceStation: Mission = {
     },
     {
       id: "computer",
-      after: "5-23",
+      fits: ["5-22", "5-23", "6-18", "7-8"],
       title: "Бортовий комп'ютер",
       topics: "змінні, input, int, //, %",
       steps: [
@@ -356,7 +353,7 @@ export const spaceStation: Mission = {
             { code: "17 // 5, 17 % 5", text: "Ділення націло (`3`) та остача (`2`)." }
           ],
           example: "name = input(\"Як тебе звати? \")\nage = int(input(\"Скільки тобі років? \"))\nprint(\"Привіт,\", name)\nprint(\"Через 10 років тобі буде\", age + 10)\n",
-          teaches: []
+          teaches: ["input", "int"]
         },
         hello,
         fuel,
@@ -365,7 +362,7 @@ export const spaceStation: Mission = {
     },
     {
       id: "alarm",
-      after: "5-28",
+      fits: ["5-26", "5-27", "5-28", "7-9", "8-15"],
       title: "Сигналізація",
       topics: "if, else, порівняння, and",
       steps: [
@@ -387,7 +384,7 @@ export const spaceStation: Mission = {
             { code: "if x > 0 and x < 10:", text: "Якщо `x` від 1 до 9." }
           ],
           example: "level = int(input(\"Рівень кисню, %: \"))\nif level < 20:\n    print(\"Тривога!\")\nelse:\n    print(\"Кисню досить\")\nif level >= 20 and level < 50:\n    print(\"Але краще перевірити балони\")\n",
-          teaches: []
+          teaches: ["if", "else", "and", "or", "not"]
         },
         temperature,
         password
@@ -395,7 +392,7 @@ export const spaceStation: Mission = {
     },
     {
       id: "countdown",
-      after: "5-29",
+      fits: ["5-29", "6-19", "8-18"],
       title: "Зворотний відлік",
       topics: "for, range",
       steps: [
@@ -417,7 +414,7 @@ export const spaceStation: Mission = {
             { code: "range(3, 0, -1)", text: "3, 2, 1" }
           ],
           example: "for i in range(1, 6):\n    print(\"Модуль\", i, \"перевірено\")\nprint(\"Усі модулі в нормі\")\n",
-          teaches: []
+          teaches: ["for", "in", "range"]
         },
         countdown,
         cargo,
@@ -427,7 +424,7 @@ export const spaceStation: Mission = {
     {
       id: "cipher",
       title: "Шифр",
-      after: "5-29",
+      fits: ["5-29", "9-12"],
       topics: "for по літерах рядка",
       steps: [
         {
@@ -456,6 +453,6 @@ export const spaceStation: Mission = {
   ],
   ending: [
     { speaker: "captain", text: "Усі системи станції працюють! Ти справжній бортовий програміст." },
-    { speaker: "robot", text: "Ти вже знаєш `print`, `input`, умови й цикл `for`. Хочеш більше? Спробуй місію «⭐ Таємниці станції»." }
+    { speaker: "robot", text: "Ти вже знаєш `print`, `input`, умови й цикл `for`. Наступна місія — «Таємниці станції»." }
   ]
 }

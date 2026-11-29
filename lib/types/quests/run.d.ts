@@ -28,6 +28,8 @@ export interface Turn {
     readonly scene: string;
     /** For `Failed`: the traceback. "" otherwise. */
     readonly traceback: string;
+    /** Message windows of `tkinter.messagebox` that the program showed in this turn (JSON). */
+    readonly dialogs: readonly string[];
 }
 export interface Driver {
     readonly run: (code: string, input: string) => Promise<Turn>;

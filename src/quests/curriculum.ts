@@ -1,10 +1,11 @@
 import { parser } from "@lezer/python"
 
 /**
- * The Python topics of the school course (grades 5–9) in the order of the lessons, and the Python words that each
- * topic teaches first. A step of a base mission names the topic after which it can be given, and its programs may
- * use only words of that topic and the topics before it. So students do not see code that they learn two lessons
- * later. The order and the words come from the Python code of the topics, their tasks and their works.
+ * The Python topics of the school course (grades 5–9) and the Python words that each topic teaches first. The
+ * missions do not follow the grades: they are one course, in the order that is best to learn Python. A chapter
+ * names the school topics that it fits (`Chapter.fits`), so that the teacher can pick tasks for a topic. The words
+ * are the words that the course tracks: a task can use one only after a lesson of the course explains it
+ * (`LessonStep.teaches`). The words come from the Python code of the topics, their tasks and their works.
  */
 
 export interface Topic {
@@ -75,7 +76,7 @@ export const topics: readonly Topic[] = [
   topic(9, 13, "Модулі", ["math", "sqrt", "pi", "ceil", "floor", "hypot"])
 ]
 
-/** Words that no topic of the course teaches. Base missions must not use them. */
+/** Words that no school topic teaches. The course can still teach them in a lesson. */
 export const notTaught: readonly string[] = [
   "try", "except", "finally", "raise", "lambda", "eval", "exec", "global", "nonlocal", "class", "with", "yield",
   "assert", "del", "is", "continue", "async", "await", ".grid", ".config", ".configure", ".after", ".destroy",
@@ -85,10 +86,10 @@ export const notTaught: readonly string[] = [
 /** The topic with this id. The tests check that every id in the missions is known. */
 export const topicById = (id: string): Topic | undefined => topics.find((t) => t.id === id)
 
-/** "5 клас, §27" for the map of the mission. */
+/** "5 кл. §27" for the map of the mission. */
 export const topicLabel = (id: string): string => {
   const t = topicById(id)
-  return t === undefined ? id : `${t.grade} клас, §${t.paragraph}`
+  return t === undefined ? id : `${t.grade} кл. §${t.paragraph}`
 }
 
 /**
@@ -134,27 +135,17 @@ export const featuresOf = (code: string): ReadonlySet<string> => {
   return found
 }
 
-/** The index of the topic that first teaches the feature; -1 for a word that is never taught; undefined for a name of the program. */
-const topicIndexOf = (feature: string): number | undefined => {
-  const plain = feature.startsWith(".") ? feature.slice(1) : feature
-  const variants = feature.startsWith(".") ? [feature, plain] : [feature]
-  for (const variant of variants) {
-    if (notTaught.includes(variant)) return -1
-    const index = topics.findIndex((t) => t.words.includes(variant))
-    if (index >= 0) return index
-  }
-  return undefined
-}
+/** All words that the course tracks: the words of the school topics and the words that no topic teaches. */
+export const trackedWords: ReadonlySet<string> = new Set([...topics.flatMap((t) => t.words), ...notTaught])
+
+const isTracked = (feature: string): boolean =>
+  trackedWords.has(feature) || (feature.startsWith(".") && trackedWords.has(feature.slice(1)))
 
 /**
- * Words of the code that students do not know after the topic `after`: words of later topics and words that the
- * course never teaches. `taught` are the words that the lessons of a bonus mission explain.
+ * Words of the code that the course did not explain yet: tracked words that are not in `taught`, the words of
+ * the lessons before. A method `.x` is taught by "x" or ".x".
  */
-export const unknownWords = (code: string, after: string, taught: readonly string[]): readonly string[] => {
-  const limit = topics.findIndex((t) => t.id === after)
-  return [...featuresOf(code)].filter((feature) => {
-    if (taught.includes(feature)) return false
-    const index = topicIndexOf(feature)
-    return index !== undefined && (index === -1 || index > limit)
-  })
-}
+export const unknownWords = (code: string, taught: ReadonlySet<string>): readonly string[] =>
+  [...featuresOf(code)].filter(
+    (feature) => isTracked(feature) && !taught.has(feature) && !(feature.startsWith(".") && taught.has(feature.slice(1)))
+  )
