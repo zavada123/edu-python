@@ -119,6 +119,12 @@ const inputFor = (scene: TkScene, action: WindowAction): TkInput | string => {
       const button = shownWidgets(scene).find((w) => w.kind === "Button" && w.text.trim() === action.button)
       return button === undefined ? `У вікні немає кнопки з написом «${action.button}».` : { _tag: "Invoke", widget: button.id }
     }
+    case "Pick": {
+      const choice = shownWidgets(scene).find((w) => (w.kind === "Checkbutton" || w.kind === "Radiobutton") && w.text.trim() === action.text)
+      return choice === undefined
+        ? `У вікні немає прапорця (\`Checkbutton\`) або перемикача (\`Radiobutton\`) з написом «${action.text}».`
+        : { _tag: "Invoke", widget: choice.id }
+    }
     case "Key": {
       const window = scene.windows.find((w) => w.visible)
       const widget = scene.focus !== 0 ? scene.focus : window === undefined ? 0 : window.id

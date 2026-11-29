@@ -251,6 +251,22 @@ describe("checks", () => {
     expect(message).toContain("немає фігури, зафарбованої кольором «yellow»")
   })
 
+  test("an order window without the radio button gets its name", async () => {
+    // Act
+    const message = await firstMessage("pizza-size", stepById("pizza-size").solution.replace('text="Велика"', 'text="Гігант"'))
+
+    // Assert
+    expect(message).toBe("У вікні немає прапорця (`Checkbutton`) або перемикача (`Radiobutton`) з написом «Велика».")
+  })
+
+  test("check boxes add their prices only when they are ticked", async () => {
+    // Act
+    const message = await firstMessage("toppings", stepById("toppings").solution.replace("if cheese.get() == 1:", "if True:"))
+
+    // Assert
+    expect(message).toContain("Без начинок піца коштує 100 грн.")
+  })
+
   test.each([
     ["Результат: 5", "5", true],
     ["5.0", "5", true],

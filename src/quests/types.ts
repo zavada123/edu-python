@@ -38,6 +38,8 @@ export type WindowAction =
   | { readonly _tag: "Click"; readonly button: string }
   /** A key pressed in the window, as the browser names it: "a", "Enter", " ", "ArrowUp". */
   | { readonly _tag: "Key"; readonly key: string }
+  /** A click on the check box (`Checkbutton`) or the radio button (`Radiobutton`) with this text. */
+  | { readonly _tag: "Pick"; readonly text: string }
   /** A click with the left mouse button on the window at this point (from its top left corner): `bind("<1>", …)`. */
   | { readonly _tag: "Tap"; readonly x: number; readonly y: number }
 
