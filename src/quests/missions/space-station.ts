@@ -453,6 +453,6 @@ export const spaceStation: Mission = {
   ],
   ending: [
     { speaker: "captain", text: "Усі системи станції працюють! Ти справжній бортовий програміст." },
-    { speaker: "robot", text: "Ти вже знаєш `print`, `input`, умови й цикл `for`. Наступна місія — «Таємниці станції»." }
+    { speaker: "robot", text: "Ти вже знаєш `print`, `input`, умови й цикл `for`. Наступна місія — «Черепашка-художник»." }
   ]
 }

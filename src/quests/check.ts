@@ -6,9 +6,9 @@ import { parser } from "@lezer/python"
 import { explainError } from "../core/errors.ts"
 import { keyChar, keyCode, keysym } from "../core/tk-input.ts"
 import { decodeDialog, decodeScene, type TkDialog, TkManagerKinds, type TkScene, type TkWidget } from "../core/tk-scene.ts"
-import { KeyKinds, MouseKinds, type TkInput } from "../engine/protocol.ts"
+import { KeyKinds, MouseKinds, type TkInput, type TurtleOp } from "../engine/protocol.ts"
 import { type Driver, type DriverFactory, type Turn, TurnEnds } from "./run.ts"
-import type { AnswerStep, ConsoleTrial, ProgramStep, Trial, WindowAction, WindowCheck, WindowTrial } from "./types.ts"
+import type { AnswerStep, ConsoleTrial, DrawingCheck, DrawingTrial, ProgramStep, Trial, WindowAction, WindowCheck, WindowTrial } from "./types.ts"
 
 /** Output as the student sees it: `\r\n` is `\n`, spaces at the ends of lines and empty lines at the end do not count. */
 export const normalizeOutput = (raw: string): string =>
@@ -260,11 +260,118 @@ const runWindow = async (driver: Driver, code: string, trial: WindowTrial): Prom
   return message === undefined ? { _tag: "Passed", label: trial.label } : wrong(message)
 }
 
+/** A straight line of the turtle: from (x1, y1) to (x2, y2). */
+interface Segment {
+  readonly x1: number
+  readonly y1: number
+  readonly x2: number
+  readonly y2: number
+}
+
+/** Two lines in one direction that touch are one line: `forward(50)` two times is a line of 100. */
+const LINE_TOLERANCE = 1
+const SAME_DIRECTION = 0.9999
+
+const lengthOf = (s: Segment): number => Math.hypot(s.x2 - s.x1, s.y2 - s.y1)
+
+const continues = (a: Segment, b: Segment): boolean => {
+  const la = lengthOf(a)
+  const lb = lengthOf(b)
+  if (la === 0 || lb === 0) return false
+  const touch = Math.hypot(b.x1 - a.x2, b.y1 - a.y2) < LINE_TOLERANCE / 10
+  const dot = ((a.x2 - a.x1) * (b.x2 - b.x1) + (a.y2 - a.y1) * (b.y2 - b.y1)) / (la * lb)
+  return touch && dot > SAME_DIRECTION
+}
+
+/** The lines that the turtle drew with the pen down, after the last `clear()`. */
+export const linesOf = (ops: readonly TurtleOp[]): readonly Segment[] => {
+  let lines: Segment[] = []
+  let x = 0
+  let y = 0
+  for (const op of ops) {
+    if (op._tag === "Clear") lines = []
+    if (op._tag !== "Move") continue
+    const segment: Segment = { x1: x, y1: y, x2: op.x, y2: op.y }
+    x = op.x
+    y = op.y
+    if (!op.pen || lengthOf(segment) === 0) continue
+    const last = lines.at(-1)
+    if (last !== undefined && continues(last, segment)) lines = [...lines.slice(0, -1), { ...last, x2: op.x, y2: op.y }]
+    else lines = [...lines, segment]
+  }
+  return lines
+}
+
+const afterClear = (ops: readonly TurtleOp[]): readonly TurtleOp[] => {
+  const last = ops.findLastIndex((op) => op._tag === "Clear")
+  return ops.slice(last + 1)
+}
+
+/** "4 відрізки довжиною 100, 2 відрізки довжиною 50" or "жодного відрізка". */
+const linesSummary = (lines: readonly Segment[]): string => {
+  const counts = new Map<number, number>()
+  for (const line of lines) {
+    const length = Math.round(lengthOf(line))
+    counts.set(length, (counts.get(length) ?? 0) + 1)
+  }
+  if (counts.size === 0) return "жодного відрізка"
+  const shown = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4)
+  return shown.map(([length, count]) => `${count} шт. довжиною ${length}`).join(", ")
+}
+
+const drawingProblem = (ops: readonly TurtleOp[], check: DrawingCheck, why: string): string => {
+  const drawn = afterClear(ops)
+  switch (check._tag) {
+    case "Lines": {
+      const lines = linesOf(ops)
+      const fit = lines.filter((l) => Math.abs(lengthOf(l) - check.length) <= LINE_TOLERANCE).length
+      if (fit === check.count) return ""
+      return `Черепашка намалювала ${fit} відрізків довжиною ${check.length}, а треба ${check.count}. Зараз на малюнку: ${linesSummary(lines)}. ${why}`
+    }
+    case "Color": {
+      const want = check.color.toLowerCase()
+      const used = drawn.some((op) => op._tag === "Move" && op.pen && op.color.toLowerCase() === want)
+      return used ? "" : `На малюнку немає ліній кольору «${check.color}». ${why}`
+    }
+    case "Fill": {
+      const want = check.color.toLowerCase()
+      const filled = drawn.some((op) => op._tag === "Fill" && op.color.toLowerCase() === want)
+      return filled ? "" : `На малюнку немає фігури, зафарбованої кольором «${check.color}». ${why}`
+    }
+    case "Dots": {
+      const dots = drawn.filter((op) => op._tag === "Dot").length
+      return dots >= check.count ? "" : `Черепашка поставила ${dots} крапок, а треба щонайменше ${check.count}. ${why}`
+    }
+    case "NoLines": {
+      const lines = linesOf(ops)
+      return lines.length === 0 ? "" : `Черепашка лишила слід: ${linesSummary(lines)}. ${why}`
+    }
+  }
+}
+
+const runDrawing = async (driver: Driver, code: string, trial: DrawingTrial): Promise<TrialResult> => {
+  const turn = await driver.run(code, trial.input)
+  const problem = turnProblem(turn, code)
+  const message = problem !== "" ? problem : trial.expect.map((c) => drawingProblem(turn.ops, c, trial.why)).find((m) => m !== "")
+  return message === undefined ? { _tag: "Passed", label: trial.label } : { _tag: "Wrong", label: trial.label, message, compare: noCompare }
+}
+
+const runOn = (driver: Driver, code: string, trial: Trial): Promise<TrialResult> => {
+  switch (trial._tag) {
+    case "Console":
+      return runConsole(driver, code, trial)
+    case "Window":
+      return runWindow(driver, code, trial)
+    case "Drawing":
+      return runDrawing(driver, code, trial)
+  }
+}
+
 /** Runs one trial on a fresh engine: a program of the previous trial does not change the next one. */
 export const runTrial = async (drivers: DriverFactory, code: string, trial: Trial): Promise<TrialResult> => {
   const driver = drivers()
   try {
-    return trial._tag === "Console" ? await runConsole(driver, code, trial) : await runWindow(driver, code, trial)
+    return await runOn(driver, code, trial)
   } finally {
     driver.close()
   }
