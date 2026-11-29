@@ -1,5 +1,6 @@
 import { Option } from "effect"
 import { Download, FileCode2, FolderOpen, Maximize2, Minimize2, Play, Square, Trash2 } from "lucide-react"
+import type { Extension } from "@codemirror/state"
 import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from "react"
 import type { WorkerFactory } from "../core/session.ts"
 import { Button, ButtonSizes, ButtonVariants, cn } from "./kit.tsx"
@@ -41,6 +42,10 @@ export interface PythonIdeProps {
   readonly actions: ReactNode
   /** Panel to the left of the editor (the programs of a student); `null` for a guest. */
   readonly sidebar: ReactNode
+  /** More CodeMirror extensions of the page (the shared editing of a class board), added when the editor is created. */
+  readonly editorExtensions?: Extension
+  /** Each new value starts the program, as the "Запустити" button ("run in all browsers" of a class board). */
+  readonly runRequest?: number
 }
 
 export function PythonIde(props: PythonIdeProps) {
@@ -72,6 +77,15 @@ export function PythonIde(props: PythonIdeProps) {
   }
 
   const start = () => run.start(code)
+
+  // The code of the editor at the time of the request: the newest code, not the code of the last render.
+  const latestCode = useRef(code)
+  latestCode.current = code
+  const runRequest = props.runRequest ?? 0
+  useEffect(() => {
+    if (runRequest > 0) run.start(latestCode.current)
+    // Only a new request starts a run; the code comes from the ref.
+  }, [runRequest])
 
   const openFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -134,6 +148,7 @@ export function PythonIde(props: PythonIdeProps) {
               errorLine={errorLineOf(run.view.status)}
               onChange={change}
               onRun={start}
+              extensions={props.editorExtensions ?? []}
               onReady={(handle) => {
                 editor.current = handle
               }}
