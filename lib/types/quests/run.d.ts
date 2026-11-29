@@ -4,7 +4,7 @@
  * (`runTrial`) is the same for both, so the tests in Node check what the student gets in the browser.
  */
 import type { WorkerFactory } from "../core/session.ts";
-import { type TkInput } from "../engine/protocol.ts";
+import { type TkInput, type TurtleOp } from "../engine/protocol.ts";
 export declare const TurnEnds: {
     /** The program ended. */
     readonly Finished: "Finished";
@@ -30,6 +30,8 @@ export interface Turn {
     readonly traceback: string;
     /** Message windows of `tkinter.messagebox` that the program showed in this turn (JSON). */
     readonly dialogs: readonly string[];
+    /** What the turtle did in this turn. */
+    readonly ops: readonly TurtleOp[];
 }
 export interface Driver {
     readonly run: (code: string, input: string) => Promise<Turn>;

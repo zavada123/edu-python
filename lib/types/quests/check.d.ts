@@ -1,3 +1,4 @@
+import { type TurtleOp } from "../engine/protocol.ts";
 import { type DriverFactory } from "./run.ts";
 import type { AnswerStep, ProgramStep, Trial } from "./types.ts";
 /** Output as the student sees it: `\r\n` is `\n`, spaces at the ends of lines and empty lines at the end do not count. */
@@ -28,6 +29,15 @@ export type TrialResult = {
 };
 /** True when a widget text shows the wanted value (see `WindowCheck` "Shows"). */
 export declare const showsValue: (text: string, want: string) => boolean;
+/** A straight line of the turtle: from (x1, y1) to (x2, y2). */
+interface Segment {
+    readonly x1: number;
+    readonly y1: number;
+    readonly x2: number;
+    readonly y2: number;
+}
+/** The lines that the turtle drew with the pen down, after the last `clear()`. */
+export declare const linesOf: (ops: readonly TurtleOp[]) => readonly Segment[];
 /** Runs one trial on a fresh engine: a program of the previous trial does not change the next one. */
 export declare const runTrial: (drivers: DriverFactory, code: string, trial: Trial) => Promise<TrialResult>;
 export type ProgramVerdict = {
@@ -48,3 +58,4 @@ export type ProgramVerdict = {
 export declare const checkProgram: (drivers: DriverFactory, step: ProgramStep, code: string) => Promise<ProgramVerdict>;
 /** A short message about a verdict, in Ukrainian. Words in `backticks` are code. */
 export declare const verdictMessage: (verdict: ProgramVerdict) => string;
+export {};
