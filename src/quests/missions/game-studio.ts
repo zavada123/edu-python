@@ -443,7 +443,7 @@ export const gameStudio: Mission = {
             { code: "root.mainloop()", text: "Тримає вікно відкритим." }
           ],
           example: "from tkinter import *\n\nroot = Tk()\nroot.title(\"Моя гра\")\nroot.geometry(\"300x200\")\nroot[\"bg\"] = \"lightblue\"\nroot.mainloop()\n",
-          teaches: ["from", "import", "tkinter", "Tk", ".title", ".geometry", ".mainloop"]
+          teaches: ["from", "tkinter", "Tk", ".title", ".geometry", ".mainloop"]
         },
         quizWindow
       ]
@@ -504,7 +504,7 @@ export const gameStudio: Mission = {
             { code: "c.create_line(0, 0, 400, 300, width=3)", text: "Товста лінія через полотно." }
           ],
           example: "from tkinter import *\n\nroot = Tk()\nc = Canvas(root, width=300, height=200, bg=\"white\")\nc.pack()\nc.create_rectangle(20, 120, 120, 190, fill=\"orange\")\nc.create_oval(200, 20, 260, 80, fill=\"yellow\", outline=\"orange\", width=3)\nc.create_line(0, 195, 300, 195, width=4)\nroot.mainloop()\n",
-          teaches: ["Canvas", ".pack", "create_rectangle", "create_oval", "create_polygon", "create_line", "width"]
+          teaches: ["Canvas", ".pack", "create_rectangle", "create_oval", "create_polygon", "create_line"]
         },
         cover,
         forest

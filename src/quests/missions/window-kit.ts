@@ -4,6 +4,7 @@ import type { ProgramStep, WindowAction, WindowCheck, WindowTrial } from "../typ
 
 export const type = (field: number, text: string): WindowAction => ({ _tag: "Type", field, text })
 export const click = (button: string): WindowAction => ({ _tag: "Click", button })
+export const pick = (text: string): WindowAction => ({ _tag: "Pick", text })
 export const shows = (text: string): WindowCheck => ({ _tag: "Shows", text })
 
 export const trial = (label: string, actions: readonly WindowAction[], expect: readonly WindowCheck[], why: string): WindowTrial => ({

@@ -31,6 +31,85 @@ def _input(prompt=""):
 
 builtins.input = _input
 
+# `math` of MicroPython has no `hypot`, `gcd` and some other functions of CPython: `_mriya_math` adds them.
+import _mriya_math
+
+sys.modules["math"] = _mriya_math
+
+
+# Letter case of MicroPython is only for Latin letters, and `str` has no `capitalize`, `title`, `swapcase`.
+# The engine changes `s.upper()` in student code to `_mriya_text(s).upper()` (text-case.ts), so Cyrillic works.
+def _up(c):
+    o = ord(c)
+    if 0x61 <= o <= 0x7A or (0xE0 <= o <= 0xFE and o != 0xF7) or 0x430 <= o <= 0x44F:
+        return chr(o - 32)
+    if 0x450 <= o <= 0x45F:
+        return chr(o - 80)
+    if (0x460 <= o <= 0x4BF or 0x4D0 <= o <= 0x52F) and o % 2 == 1:
+        return chr(o - 1)
+    return c
+
+
+def _low(c):
+    o = ord(c)
+    if 0x41 <= o <= 0x5A or (0xC0 <= o <= 0xDE and o != 0xD7) or 0x410 <= o <= 0x42F:
+        return chr(o + 32)
+    if 0x400 <= o <= 0x40F:
+        return chr(o + 80)
+    if (0x460 <= o <= 0x4BF or 0x4D0 <= o <= 0x52F) and o % 2 == 0:
+        return chr(o + 1)
+    return c
+
+
+def _letter(c):
+    return c.isalpha() or _up(c) != c or _low(c) != c
+
+
+class _Text:
+    def __init__(self, s):
+        self.s = s
+
+    def upper(self):
+        return "".join([_up(c) for c in self.s])
+
+    def lower(self):
+        return "".join([_low(c) for c in self.s])
+
+    casefold = lower
+
+    def swapcase(self):
+        return "".join([_low(c) if _up(c) == c else _up(c) for c in self.s])
+
+    def capitalize(self):
+        return _Text(self.s[:1]).upper() + _Text(self.s[1:]).lower()
+
+    def title(self):
+        out = []
+        after_letter = False
+        for c in self.s:
+            out.append(_low(c) if after_letter else _up(c))
+            after_letter = _letter(c)
+        return "".join(out)
+
+    def isupper(self):
+        return any([_low(c) != c for c in self.s]) and all([_up(c) == c for c in self.s])
+
+    def islower(self):
+        return any([_up(c) != c for c in self.s]) and all([_low(c) == c for c in self.s])
+
+    def isalpha(self):
+        return len(self.s) > 0 and all([_letter(c) for c in self.s])
+
+    def isalnum(self):
+        return len(self.s) > 0 and all([_letter(c) or c.isdigit() for c in self.s])
+
+
+def _mriya_text(value):
+    return _Text(value) if isinstance(value, str) else value
+
+
+builtins._mriya_text = _mriya_text
+
 _print = builtins.print
 
 

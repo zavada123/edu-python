@@ -4,7 +4,7 @@
  */
 import type { Driver, DriverFactory, Turn, TurnEnd } from "../quests/run.ts"
 import { type Engine, type EngineSink, type RunResult, silentSink } from "./engine.ts"
-import { ChunkKinds, inputLines, TestSeed } from "./protocol.ts"
+import { ChunkKinds, inputLines, TestSeed, type TurtleOp } from "./protocol.ts"
 
 const endOf = (result: RunResult): TurnEnd => {
   switch (result._tag) {
@@ -20,7 +20,13 @@ const endOf = (result: RunResult): TurnEnd => {
 
 export const engineDriver = (engine: Engine): DriverFactory => (): Driver => {
   const turn = (act: (sink: EngineSink) => RunResult): Promise<Turn> => {
-    const out: { output: string; scene: string; overflow: boolean; dialogs: string[] } = { output: "", scene: "", overflow: false, dialogs: [] }
+    const out: { output: string; scene: string; overflow: boolean; dialogs: string[]; ops: TurtleOp[] } = {
+      output: "",
+      scene: "",
+      overflow: false,
+      dialogs: [],
+      ops: []
+    }
     const result = act({
       ...silentSink,
       chunk: (c) => {
@@ -32,12 +38,15 @@ export const engineDriver = (engine: Engine): DriverFactory => (): Driver => {
       dialog: (d) => {
         out.dialogs.push(d)
       },
+      op: (o) => {
+        out.ops.push(o)
+      },
       overflow: () => {
         out.overflow = true
       }
     })
     const end: TurnEnd = out.overflow ? "OutputLimit" : endOf(result)
-    return Promise.resolve({ end, output: out.output, scene: out.scene, traceback: result._tag === "Failed" ? result.traceback : "", dialogs: out.dialogs })
+    return Promise.resolve({ end, output: out.output, scene: out.scene, traceback: result._tag === "Failed" ? result.traceback : "", dialogs: out.dialogs, ops: out.ops })
   }
   return {
     run: (code, input) => turn((sink) => engine.run({ _tag: "Run", code, inputs: inputLines(input), seed: TestSeed }, sink)),

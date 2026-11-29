@@ -4,7 +4,7 @@
  * (`runTrial`) is the same for both, so the tests in Node check what the student gets in the browser.
  */
 import type { WorkerFactory } from "../core/session.ts"
-import { ChunkKinds, TestSeed, TimeLimitMs, type TkInput, type WorkerMessage, inputLines } from "../engine/protocol.ts"
+import { ChunkKinds, TestSeed, TimeLimitMs, type TkInput, type TurtleOp, type WorkerMessage, inputLines } from "../engine/protocol.ts"
 
 export const TurnEnds = {
   /** The program ended. */
@@ -32,6 +32,8 @@ export interface Turn {
   readonly traceback: string
   /** Message windows of `tkinter.messagebox` that the program showed in this turn (JSON). */
   readonly dialogs: readonly string[]
+  /** What the turtle did in this turn. */
+  readonly ops: readonly TurtleOp[]
 }
 
 export interface Driver {
@@ -47,6 +49,7 @@ interface Pending {
   output: string
   scene: string
   dialogs: string[]
+  ops: TurtleOp[]
   resolve: (turn: Turn) => void
 }
 
@@ -62,7 +65,7 @@ export const workerDriver = (createWorker: WorkerFactory): DriverFactory => () =
     const p = state.pending
     if (p === null) return
     state.pending = null
-    p.resolve({ end, output: p.output, scene: p.scene, traceback, dialogs: p.dialogs })
+    p.resolve({ end, output: p.output, scene: p.scene, traceback, dialogs: p.dialogs, ops: p.ops })
   }
   const startTimer = () => {
     stopTimer()
@@ -82,6 +85,7 @@ export const workerDriver = (createWorker: WorkerFactory): DriverFactory => () =
         p.output += message.chunks.filter((c) => c.kind === ChunkKinds.Output).map((c) => c.text).join("")
         p.scene = message.scenes.at(-1) ?? p.scene
         p.dialogs.push(...message.dialogs)
+        p.ops.push(...message.ops)
         return
       case "Checked":
         return
@@ -101,7 +105,7 @@ export const workerDriver = (createWorker: WorkerFactory): DriverFactory => () =
   const port = createWorker(onMessage)
   const turn = (send: () => void): Promise<Turn> =>
     new Promise((resolve) => {
-      state.pending = { output: "", scene: "", dialogs: [], resolve }
+      state.pending = { output: "", scene: "", dialogs: [], ops: [], resolve }
       send()
     })
   return {

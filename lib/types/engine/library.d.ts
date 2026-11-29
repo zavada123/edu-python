@@ -28,6 +28,7 @@ export declare const LibraryFiles: {
     readonly TkScrolledtext: "tkinter/scrolledtext.py";
     readonly TkThemedWidgets: "tkinter/_themed.py";
     readonly TkFont: "tkinter/font.py";
+    readonly Math: "_mriya_math.py";
 };
 export type LibraryFile = (typeof LibraryFiles)[keyof typeof LibraryFiles];
 /** The text of each module. */

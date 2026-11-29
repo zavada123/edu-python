@@ -199,6 +199,82 @@ describe("checks", () => {
     expect(first?._tag === "Wrong" ? first.message : "").toBe("У вікні немає кнопки з написом «+».")
   })
 
+  const stepById = (id: string): ProgramStep => {
+    const step = programs.find((s) => s.id === id)
+    if (step === undefined) throw new Error(`no ${id} step`)
+    return step
+  }
+
+  const firstMessage = async (id: string, code: string): Promise<string> => {
+    const verdict = await checkProgram(drivers, stepById(id), code)
+    const wrong = verdict._tag === "Failed" ? verdict.trials.find((t) => t._tag === "Wrong") : undefined
+    return wrong?._tag === "Wrong" ? wrong.message : ""
+  }
+
+  test("a square with three sides gets the lines that the turtle drew", async () => {
+    // Act
+    const message = await firstMessage("square", "import turtle\nfor i in range(3):\n    turtle.forward(100)\n    turtle.left(90)\n")
+
+    // Assert
+    expect(message).toContain("намалювала 3 відрізків довжиною 100, а треба 4")
+  })
+
+  test("two steps forward in one direction are one line", async () => {
+    // Act
+    const verdict = await checkProgram(drivers, stepById("square"), "import turtle\nfor i in range(4):\n    turtle.forward(50)\n    turtle.forward(50)\n    turtle.left(90)\n")
+
+    // Assert
+    expect(verdict._tag).toBe("Solved")
+  })
+
+  test("stars joined by lines get a message about the pen", async () => {
+    // Act
+    const message = await firstMessage("constellation", "import turtle\nturtle.goto(-80, 60)\nturtle.dot(10)\nturtle.goto(0, 100)\nturtle.dot(10)\nturtle.dot(10)\n")
+
+    // Assert
+    expect(message).toContain("лишила слід")
+  })
+
+  test("a polygon with a fixed number of sides fails the other numbers", async () => {
+    // Act
+    const message = await firstMessage("polygon", "import turtle\nn = int(input())\nfor i in range(5):\n    turtle.forward(50)\n    turtle.left(72)\n")
+
+    // Assert
+    expect(message).toContain("а треба 3")
+  })
+
+  test("a sun without the fill gets the colour of the fill", async () => {
+    // Act
+    const message = await firstMessage("sun", "import turtle\nturtle.fillcolor(\"orange\")\nturtle.begin_fill()\nturtle.circle(50)\nturtle.end_fill()\n")
+
+    // Assert
+    expect(message).toContain("немає фігури, зафарбованої кольором «yellow»")
+  })
+
+  test("the distance can come from math.hypot too", async () => {
+    // Act
+    const verdict = await checkProgram(drivers, stepById("distance"), "import math\na = int(input())\nb = int(input())\nprint(round(math.hypot(a, b)))\n")
+
+    // Assert
+    expect(verdict._tag).toBe("Solved")
+  })
+
+  test("an order window without the radio button gets its name", async () => {
+    // Act
+    const message = await firstMessage("pizza-size", stepById("pizza-size").solution.replace('text="Велика"', 'text="Гігант"'))
+
+    // Assert
+    expect(message).toBe("У вікні немає прапорця (`Checkbutton`) або перемикача (`Radiobutton`) з написом «Велика».")
+  })
+
+  test("check boxes add their prices only when they are ticked", async () => {
+    // Act
+    const message = await firstMessage("toppings", stepById("toppings").solution.replace("if cheese.get() == 1:", "if True:"))
+
+    // Assert
+    expect(message).toContain("Без начинок піца коштує 100 грн.")
+  })
+
   test.each([
     ["Результат: 5", "5", true],
     ["5.0", "5", true],

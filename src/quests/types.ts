@@ -38,6 +38,8 @@ export type WindowAction =
   | { readonly _tag: "Click"; readonly button: string }
   /** A key pressed in the window, as the browser names it: "a", "Enter", " ", "ArrowUp". */
   | { readonly _tag: "Key"; readonly key: string }
+  /** A click on the check box (`Checkbutton`) or the radio button (`Radiobutton`) with this text. */
+  | { readonly _tag: "Pick"; readonly text: string }
   /** A click with the left mouse button on the window at this point (from its top left corner): `bind("<1>", …)`. */
   | { readonly _tag: "Tap"; readonly x: number; readonly y: number }
 
@@ -73,7 +75,29 @@ export interface WindowTrial {
   readonly why: string
 }
 
-export type Trial = ConsoleTrial | WindowTrial
+/** What the drawing of the turtle must have after the program ends. */
+export type DrawingCheck =
+  /** Exactly `count` straight lines of this length (±1 pixel), drawn with the pen down. Lines of other lengths do not count. */
+  | { readonly _tag: "Lines"; readonly length: number; readonly count: number }
+  /** A line drawn in this colour ("red"), letter case ignored. */
+  | { readonly _tag: "Color"; readonly color: string }
+  /** A shape filled with this colour (`begin_fill`, `end_fill`). */
+  | { readonly _tag: "Fill"; readonly color: string }
+  /** At least `count` dots (`dot`). */
+  | { readonly _tag: "Dots"; readonly count: number }
+  /** No line drawn with the pen down: the turtle moved only with the pen up. */
+  | { readonly _tag: "NoLines" }
+
+/** A turtle trial: the program gets `input` (one value per line) and draws; the trainer checks the drawing. */
+export interface DrawingTrial {
+  readonly _tag: "Drawing"
+  readonly label: string
+  readonly input: string
+  readonly expect: readonly DrawingCheck[]
+  readonly why: string
+}
+
+export type Trial = ConsoleTrial | WindowTrial | DrawingTrial
 
 /** A step where the student writes a program. It is solved when the program passes every trial. */
 export interface ProgramStep {
