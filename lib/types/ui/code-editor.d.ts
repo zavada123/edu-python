@@ -1,3 +1,4 @@
+import { type Extension } from "@codemirror/state";
 import { Option } from "effect";
 import type { SyntaxProblem } from "../core/syntax-check.ts";
 export type SyntaxCheck = (code: string) => Promise<Option.Option<SyntaxProblem>>;
@@ -24,4 +25,9 @@ export declare function CodeEditor(props: Readonly<{
     onReady: (handle: EditorHandle) => void;
     /** Checks the code while the student types; without it the editor marks only the error line of a run. */
     check?: SyntaxCheck;
+    /**
+     * More CodeMirror extensions, added once when the editor is created (the class board of the page adds the shared
+     * editing). A new set needs a new `key`.
+     */
+    extensions?: Extension;
 }>): import("react").JSX.Element;

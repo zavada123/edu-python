@@ -146,6 +146,11 @@ export function CodeEditor(props: Readonly<{
   onReady: (handle: EditorHandle) => void
   /** Checks the code while the student types; without it the editor marks only the error line of a run. */
   check?: SyntaxCheck
+  /**
+   * More CodeMirror extensions, added once when the editor is created (the class board of the page adds the shared
+   * editing). A new set needs a new `key`.
+   */
+  extensions?: Extension
 }>) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
@@ -155,7 +160,7 @@ export function CodeEditor(props: Readonly<{
     callbacks.current = { onChange: props.onChange, onRun: props.onRun, check: props.check }
   })
   // The editor is created once: a new `initialCode` does not replace the code that the student typed.
-  const setup = useRef({ code: props.initialCode, label: props.label, height: props.height, onReady: props.onReady })
+  const setup = useRef({ code: props.initialCode, label: props.label, height: props.height, onReady: props.onReady, extensions: props.extensions ?? [] })
 
   useEffect(() => {
     if (host.current === null) return
@@ -190,7 +195,8 @@ export function CodeEditor(props: Readonly<{
           EditorView.contentAttributes.of({ "aria-label": setup.current.label, autocapitalize: "off", autocorrect: "off", spellcheck: "false" }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) callbacks.current.onChange(update.state.doc.toString())
-          })
+          }),
+          setup.current.extensions
         ]
       })
     })
