@@ -183,7 +183,7 @@ export const buildApi = (engine: Engine): GeneratedApi => {
   let help = ""
   engine.run({ _tag: "Run", code: "help('modules')", inputs: [], seed: 1 }, { ...silentSink, chunk: (c) => { help += c.text } })
   const library = Object.keys(pythonLibrary).map((file) => file.split("/")[0]?.replace(/\.py$/, "") ?? file)
-  const importable = new Set([...library, ...(help.replace("Plus any modules on the filesystem", "").match(/\S+/g) ?? []).map((word) => word.split("/")[0] ?? word)].filter((name) => /^[a-z_][a-z0-9_]*$/.test(name) && !name.startsWith("__")))
+  const importable = new Set([...library, ...(help.replace("Plus any modules on the filesystem", "").match(/\S+/g) ?? []).map((word) => word.split("/")[0] ?? word)].filter((name) => /^[a-z_][a-z0-9_]*$/.test(name) && !name.startsWith("__") && !name.startsWith("_mriya")))
   return {
     importable: [...importable].sort(),
     builtins: [...raw.builtins].sort(),

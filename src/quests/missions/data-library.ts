@@ -192,7 +192,7 @@ const distance = program({
   title: "Відстань до модуля",
   story: [
     { speaker: "robot", text: "До модуля треба пролетіти `a` метрів уперед і `b` метрів угору. Пряма відстань — гіпотенуза: корінь з `a * a + b * b`." },
-    { speaker: "robot", text: "Корінь дає `math.sqrt`. Виведи відстань, округлену до цілого." }
+    { speaker: "robot", text: "Корінь дає `math.sqrt`, а `math.hypot(a, b)` рахує гіпотенузу одразу. Виведи відстань, округлену до цілого." }
   ],
   task: "Програма читає два цілі числа `a` і `b` і виводить пряму відстань, округлену до цілого (`round`).",
   solution: "import math\n\na = int(input())\nb = int(input())\nprint(round(math.sqrt(a * a + b * b)))\n",
@@ -205,8 +205,8 @@ const distance = program({
     trial("6 і 8", "6\n8", "10", "Корінь з 36 + 64 = 100 — це 10.", []),
     trial("1 і 1", "1\n1", "1", "Корінь з 2 — це приблизно 1.41, після округлення 1.", [])
   ],
-  mustUse: ["sqrt"],
-  hints: ["Підключи модуль: `import math`.", "Відстань: `math.sqrt(a * a + b * b)`, а тоді `round(...)`."],
+  mustUse: ["math"],
+  hints: ["Підключи модуль: `import math`.", "Відстань: `math.sqrt(a * a + b * b)` або `math.hypot(a, b)`, а тоді `round(...)`."],
   clue: "Маршрут до модуля прокладено."
 })
 
@@ -368,7 +368,7 @@ export const dataLibrary: Mission = {
             "`s.strip()` прибирає пробіли на краях. `s.isdigit()` — `True`, якщо рядок складається лише з цифр.",
             "`s.count(\"о\")` рахує, скільки разів трапляється `о`. `s.find(\"ра\")` — номер, з якого `ра` починається (або -1).",
             "`s.replace(\"а\", \"*\")` замінює всі `а` на `*`. `s.startswith(\"ко\")` і `s.endswith(\"ос\")` перевіряють початок і кінець.",
-            "`s.upper()` і `s.lower()` — великі й малі літери (у тренажері лише для латиниці). `\"-\".join(words)` з'єднує список рядків дефісом."
+            "`s.upper()` і `s.lower()` — великі й малі літери. `\"-\".join(words)` з'єднує список рядків дефісом."
           ],
           syntax: "s.strip()\ns.replace(що, на_що)\n\"-\".join(список)",
           notes: [
@@ -380,7 +380,7 @@ export const dataLibrary: Mission = {
           ],
           teaches: [".strip", ".isdigit", ".count", ".find", ".replace", ".startswith", ".endswith", ".upper", ".lower", ".join"],
           example:
-            "s = \"  космос  \".strip()\nprint(s.count(\"о\"), s.find(\"мос\"))\nprint(s.replace(\"о\", \"0\"))\nprint(s.startswith(\"ко\"), s.endswith(\"ос\"))\nprint(\"-\".join(\"star ship\".upper().split()))\nprint(\"ORBIT\".lower(), \"2580\".isdigit())\n"
+            "s = \"  космос  \".strip()\nprint(s.count(\"о\"), s.find(\"мос\"))\nprint(s.replace(\"о\", \"0\"))\nprint(s.startswith(\"ко\"), s.endswith(\"ос\"))\nprint(\"-\".join(\"star ship\".upper().split()))\nprint(\"київ\".upper(), \"ORBIT\".lower(), \"2580\".isdigit())\n"
         },
         accessCode,
         cipher,
@@ -391,7 +391,7 @@ export const dataLibrary: Mission = {
       id: "modules",
       fits: ["9-13"],
       title: "Модуль math",
-      topics: "math.sqrt, math.ceil, math.floor, math.pi",
+      topics: "math.sqrt, math.hypot, math.ceil, math.floor, math.pi",
       steps: [
         {
           kind: "lesson",
@@ -400,18 +400,19 @@ export const dataLibrary: Mission = {
           story: [{ speaker: "robot", text: "Модуль — набір готових команд. У модулі `math` — математика: корені, округлення, число π." }],
           explain: [
             "`import math` підключає модуль. Його команди пишемо з `math.` на початку.",
-            "`math.sqrt(x)` — квадратний корінь. `math.pi` — число π ≈ 3.14159.",
+            "`math.sqrt(x)` — квадратний корінь. `math.hypot(a, b)` — гіпотенуза, тобто `math.sqrt(a * a + b * b)`. `math.pi` — число π ≈ 3.14159.",
             "`math.ceil(x)` округлює вгору, а `math.floor(x)` — вниз: `math.ceil(2.1)` — 3, `math.floor(2.9)` — 2."
           ],
           syntax: "import math\nmath.sqrt(x)\nmath.ceil(x), math.floor(x)",
           notes: [
             { code: "math.sqrt(25)", text: "`5.0`" },
+            { code: "math.hypot(3, 4)", text: "`5.0`" },
             { code: "math.ceil(4.2)", text: "`5`" },
             { code: "math.floor(4.8)", text: "`4`" },
             { code: "math.pi", text: "`3.141592653589793`" }
           ],
-          teaches: ["math", "sqrt", "pi", "ceil", "floor"],
-          example: "import math\n\nprint(math.sqrt(81))\nprint(math.ceil(7 / 2), math.floor(7 / 2))\nprint(math.pi)\n"
+          teaches: ["math", "sqrt", "hypot", "pi", "ceil", "floor"],
+          example: "import math\n\nprint(math.sqrt(81), math.hypot(6, 8))\nprint(math.ceil(7 / 2), math.floor(7 / 2))\nprint(math.pi)\n"
         },
         distance,
         containers,

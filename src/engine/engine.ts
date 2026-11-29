@@ -8,6 +8,7 @@ import { hideJavaScript } from "./wall.ts"
 import { loadMicroPython, type MicroPython } from "@micropython/micropython-webassembly-pyscript"
 import type { Library } from "./library.ts"
 import { imageOf } from "./images.ts"
+import { withTextCase } from "./text-case.ts"
 import {
   type Answers,
   type Chunk,
@@ -261,7 +262,7 @@ export const loadEngine = async (sources: EngineSources): Promise<Engine> => {
 
   const prepare = (request: RunRequest, runSink: EngineSink): void => {
     sink = runSink
-    source = request.code
+    source = withTextCase(request.code)
     inputs = [...request.inputs]
     input.needed = false
     pending = []

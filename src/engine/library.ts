@@ -27,7 +27,8 @@ export const LibraryFiles = {
   TkColorchooser: "tkinter/colorchooser.py",
   TkScrolledtext: "tkinter/scrolledtext.py",
   TkThemedWidgets: "tkinter/_themed.py",
-  TkFont: "tkinter/font.py"
+  TkFont: "tkinter/font.py",
+  Math: "_mriya_math.py"
 } as const
 export type LibraryFile = (typeof LibraryFiles)[keyof typeof LibraryFiles]
 
@@ -59,5 +60,6 @@ export const readLibrary = (text: (path: LibraryFile) => string): Library => ({
   [LibraryFiles.TkColorchooser]: text(LibraryFiles.TkColorchooser),
   [LibraryFiles.TkScrolledtext]: text(LibraryFiles.TkScrolledtext),
   [LibraryFiles.TkThemedWidgets]: text(LibraryFiles.TkThemedWidgets),
-  [LibraryFiles.TkFont]: text(LibraryFiles.TkFont)
+  [LibraryFiles.TkFont]: text(LibraryFiles.TkFont),
+  [LibraryFiles.Math]: text(LibraryFiles.Math)
 })

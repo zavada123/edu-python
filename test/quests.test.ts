@@ -251,6 +251,14 @@ describe("checks", () => {
     expect(message).toContain("немає фігури, зафарбованої кольором «yellow»")
   })
 
+  test("the distance can come from math.hypot too", async () => {
+    // Act
+    const verdict = await checkProgram(drivers, stepById("distance"), "import math\na = int(input())\nb = int(input())\nprint(round(math.hypot(a, b)))\n")
+
+    // Assert
+    expect(verdict._tag).toBe("Solved")
+  })
+
   test("an order window without the radio button gets its name", async () => {
     // Act
     const message = await firstMessage("pizza-size", stepById("pizza-size").solution.replace('text="Велика"', 'text="Гігант"'))
