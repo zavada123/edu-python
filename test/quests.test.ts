@@ -11,6 +11,7 @@ import {
   missingWords,
   missions,
   normalizeAnswer,
+  requirementsOf,
   type ProgramStep,
   showsValue,
   type Step,
@@ -295,6 +296,21 @@ describe("checks", () => {
   ] as const)("the text %j shows %j: %s", (text, want, ok) => {
     // Act & Assert
     expect(showsValue(text, want)).toBe(ok)
+  })
+
+  test("requirements mark the words of the task while the student types", () => {
+    // Arrange
+    const step = stepById("weather-diary")
+
+    // Act
+    const empty = requirementsOf(step, "counts = {}\n", false)
+    const typed = requirementsOf(step, "for w in sorted(counts):\n    print(w)\n", false)
+
+    // Assert
+    expect(empty.map((r) => r.met)).toEqual([false, false, false])
+    expect(typed.map((r) => r.met)).toEqual([true, true, false])
+    expect(requirementsOf(step, step.solution, true).every((r) => r.met)).toBe(true)
+    expect(typed.at(-1)?.text).toBe("Програма проходить усі випробування (3)")
   })
 
   test("answers ignore case, ґ and the last full stop", () => {

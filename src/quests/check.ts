@@ -53,6 +53,25 @@ export const missingWords = (step: ProgramStep, code: string): readonly string[]
   return step.mustUse.filter((w) => !words.has(w))
 }
 
+/** One line of the list of requirements that the student sees while typing. Words in `backticks` are code. */
+export interface Requirement {
+  readonly text: string
+  readonly met: boolean
+}
+
+/**
+ * The requirements of a program step for the code that the student types now: each word of `mustUse` (checked on
+ * the syntax tree at once) and the trials. `trialsPassed` is true only when the last check of this same code
+ * passed every trial: after a change the student must check again.
+ */
+export const requirementsOf = (step: ProgramStep, code: string, trialsPassed: boolean): readonly Requirement[] => {
+  const missing = missingWords(step, code)
+  return [
+    ...step.mustUse.map((w): Requirement => ({ text: `У програмі є \`${w}\``, met: !missing.includes(w) })),
+    { text: `Програма проходить усі випробування (${step.trials.length})`, met: trialsPassed }
+  ]
+}
+
 /** The output to compare: what the program printed and what the trial wants. */
 export type Compare = { readonly _tag: "None" } | { readonly _tag: "Output"; readonly got: string; readonly want: string }
 

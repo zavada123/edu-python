@@ -1,4 +1,4 @@
-import type { TrialResult } from "../quests/check.ts"
+import type { Requirement, TrialResult } from "../quests/check.ts"
 import { CodeText } from "./code-text.tsx"
 import { cn } from "./kit.tsx"
 
@@ -57,5 +57,34 @@ export function TrialList(props: Readonly<{ trials: readonly TrialResult[] }>) {
         ))}
       </ul>
     </div>
+  )
+}
+
+/** The requirements of a task: a mark for each, updated while the student types. */
+export function RequirementList(props: Readonly<{ items: readonly Requirement[] }>) {
+  const met = props.items.filter((r) => r.met).length
+  return (
+    <div className="epq-reqs">
+      <p className="epq-reqs-title"><span aria-hidden>📋</span> Вимоги: {met} з {props.items.length}</p>
+      <ul>
+        {props.items.map((r) => (
+          <li key={r.text} className={cn(r.met && "is-met")}>
+            <span className="epq-req-mark" aria-label={r.met ? "виконано" : "ще ні"}>{r.met ? "✓" : ""}</span>
+            <CodeText text={r.text} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** The program of the author, shown after the step is solved: another way to compare with. */
+export function AuthorSolution(props: Readonly<{ code: string }>) {
+  return (
+    <details className="epq-solution">
+      <summary><span aria-hidden>🔍</span> Як розв'язав Біт</summary>
+      <p className="epq-muted">Твоя програма правильна. Порівняй її з цією: часто ту саму задачу можна розв'язати по-різному.</p>
+      <pre>{props.code}</pre>
+    </details>
   )
 }
