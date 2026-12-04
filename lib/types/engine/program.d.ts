@@ -4,6 +4,8 @@
  * typed values are not part of it, so a test does not depend on the prompt text.
  */
 import { type Engine } from "./engine.ts";
+/** The error of `get_json` in a run without web data (Ukrainian, as the errors of `_mriya_web.py`). */
+export declare const NoNetworkInTests = "\u0423 \u043F\u0435\u0440\u0435\u0432\u0456\u0440\u0446\u0456 \u043D\u0435\u043C\u0430\u0454 \u0456\u043D\u0442\u0435\u0440\u043D\u0435\u0442\u0443: \u0434\u0430\u043D\u0456 \u0437 \u0441\u0430\u0439\u0442\u0443 \u0442\u0443\u0442 \u043D\u0435 \u043C\u043E\u0436\u043D\u0430 \u043E\u0442\u0440\u0438\u043C\u0430\u0442\u0438.";
 /** The same tags as `ProgramRun` of `@mriya/domain` (the server adds `TimeLimit`). */
 export type ProgramResult = {
     readonly _tag: "Finished";

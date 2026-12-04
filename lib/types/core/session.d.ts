@@ -1,10 +1,11 @@
 /**
  * One "Run" of a program on the page: starts the worker, keeps the time limit, asks for `input()` values
  * and runs the program again with them (`protocol.ts`), sends the user actions in the windows of a tkinter
- * program, and builds the state that the view shows.
+ * program, gets the data of the web for `get_json` (`web-fetch.ts`) and builds the state that the view shows.
  */
 import { Option } from "effect";
 import { type ProgramError } from "./errors.ts";
+import type { WebFetcher } from "./web-fetch.ts";
 import { type TkAsk, type TkDialog, type TkImage, type TkScene } from "./tk-scene.ts";
 import { type Chunk, type ProgramFile, type TkBox, type TkInput, type TurtleOp, type WorkerMessage, type WorkerRequest } from "../engine/protocol.ts";
 export declare const StopReasons: {
@@ -80,7 +81,7 @@ export interface RunSession {
     /** The page closes the runner: the worker is stopped, its messages are not used. */
     readonly dispose: () => void;
 }
-export declare const createRunSession: (createWorker: WorkerFactory, onChange: (view: RunView) => void) => RunSession;
+export declare const createRunSession: (createWorker: WorkerFactory, onChange: (view: RunView) => void, fetchWeb: WebFetcher) => RunSession;
 /**
  * The real worker for the browser. `create` starts the worker file of the page (see `startPythonWorker`), for example
  * `() => new Worker(new URL("./python-worker.ts", import.meta.url), { type: "module" })`. Each call starts a new

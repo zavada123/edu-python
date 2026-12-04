@@ -80,7 +80,7 @@ export const topics: readonly Topic[] = [
 export const notTaught: readonly string[] = [
   "try", "except", "finally", "raise", "lambda", "eval", "exec", "global", "nonlocal", "class", "with", "yield",
   "assert", "del", "is", "continue", "async", "await", ".grid", ".config", ".configure", ".after", ".destroy",
-  "StringVar", "enumerate", "zip", "<dict>"
+  "StringVar", "enumerate", "zip", "<dict>", ".keys", ".values", ".items", "mriya", "get_json"
 ]
 
 /** The topic with this id. The tests check that every id in the missions is known. */

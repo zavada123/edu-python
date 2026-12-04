@@ -29,6 +29,8 @@ export declare const LibraryFiles: {
     readonly TkThemedWidgets: "tkinter/_themed.py";
     readonly TkFont: "tkinter/font.py";
     readonly Math: "_mriya_math.py";
+    readonly Web: "_mriya_web.py";
+    readonly Mriya: "mriya.py";
 };
 export type LibraryFile = (typeof LibraryFiles)[keyof typeof LibraryFiles];
 /** The text of each module. */

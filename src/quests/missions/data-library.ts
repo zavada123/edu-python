@@ -1,7 +1,7 @@
 import type { ConsoleTrial, KnownMistake, Mission, ProgramStep } from "../types.ts"
 
 /**
- * Mission «Бібліотека даних», the last of the course: the archive of the station keeps lists of numbers and
+ * Mission «Бібліотека даних», before «Метеостанція»: the archive of the station keeps lists of numbers and
  * records. Lists and their methods, slices, sorting, methods of strings and the module `math`. It fits the topics
  * of grade 9 (paragraphs 9–13).
  */
@@ -422,7 +422,7 @@ export const dataLibrary: Mission = {
     }
   ],
   ending: [
-    { speaker: "captain", text: "Архів станції в ідеальному порядку. Ти пройшов увесь курс Python!" },
-    { speaker: "robot", text: "Списки, рядки, модулі, вікна й черепашка — тепер ти справжній програміст. Спробуй придумати власну програму для станції." }
+    { speaker: "captain", text: "Архів станції в ідеальному порядку. Списки, рядки й модулі тобі підкорилися!" },
+    { speaker: "robot", text: "Наступна місія — «Метеостанція»: словники й справжні дані з інтернету." }
   ]
 }

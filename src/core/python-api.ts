@@ -484,12 +484,6 @@ export const apiModules: Readonly<Record<string, Readonly<Record<string, ApiItem
   "time": ["f", ""],
   "time_ns": ["f", ""]
  },
- "json": {
-  "dump": ["f", ""],
-  "dumps": ["f", ""],
-  "load": ["f", ""],
-  "loads": ["f", ""]
- },
  "tkinter.colorchooser": {
   "askcolor": ["f", "", "color=None, **options"],
   "Chooser": ["c", "tkinter.colorchooser.Chooser", "master=None, **options"]

@@ -3,6 +3,7 @@
  * for a program that the trainer runs on trials, an answer step asks for a value that the student finds with a
  * program. In all texts, words in `backticks` are Python code.
  */
+import type { WebData } from "../engine/protocol.ts";
 /** Who speaks a story line: the robot Біт (chat bubbles), the narrator or the captain of the station. */
 export declare const Speakers: {
     readonly Robot: "robot";
@@ -25,6 +26,11 @@ export interface ConsoleTrial {
     /** What the trial is, shown to the student, e.g. "Пальне 7 і 3". */
     readonly label: string;
     readonly input: string;
+    /**
+     * Saved answers of the web for `get_json` (`WebData` of the engine): the trial gives the program the same data
+     * every time, so the wanted output is known. Empty for a program without `get_json`.
+     */
+    readonly web: readonly WebData[];
     readonly output: string;
     /** Why the output is wrong when it differs and no known mistake fits. Words in `backticks` are code. */
     readonly why: string;
