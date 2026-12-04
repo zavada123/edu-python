@@ -15,7 +15,7 @@ beforeAll(async () => {
 const output = async (code: string, input: string): Promise<string> => {
   const driver = drivers()
   try {
-    const turn = await driver.run(code, input)
+    const turn = await driver.run(code, input, [])
     return turn.traceback === "" ? turn.output : turn.traceback
   } finally {
     driver.close()

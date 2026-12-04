@@ -28,6 +28,8 @@ import tkScrolledtext from "./py/tkinter/scrolledtext.py?raw"
 import tkThemedWidgets from "./py/tkinter/_themed.py?raw"
 import tkFont from "./py/tkinter/font.py?raw"
 import math from "./py/_mriya_math.py?raw"
+import web from "./py/_mriya_web.py?raw"
+import mriya from "./py/mriya.py?raw"
 import { type Engine, type EngineSources, loadEngine } from "./engine.ts"
 import { type Library, LibraryFiles } from "./library.ts"
 
@@ -56,7 +58,9 @@ export const pythonLibrary: Library = {
   [LibraryFiles.TkScrolledtext]: tkScrolledtext,
   [LibraryFiles.TkThemedWidgets]: tkThemedWidgets,
   [LibraryFiles.TkFont]: tkFont,
-  [LibraryFiles.Math]: math
+  [LibraryFiles.Math]: math,
+  [LibraryFiles.Web]: web,
+  [LibraryFiles.Mriya]: mriya
 }
 
 export const pythonPrelude: string = prelude

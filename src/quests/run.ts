@@ -4,7 +4,7 @@
  * (`runTrial`) is the same for both, so the tests in Node check what the student gets in the browser.
  */
 import type { WorkerFactory } from "../core/session.ts"
-import { ChunkKinds, TestSeed, TimeLimitMs, type TkInput, type TurtleOp, type WorkerMessage, inputLines } from "../engine/protocol.ts"
+import { ChunkKinds, TestSeed, TimeLimitMs, type TkInput, type TurtleOp, type WebData, type WorkerMessage, inputLines } from "../engine/protocol.ts"
 
 export const TurnEnds = {
   /** The program ended. */
@@ -13,6 +13,8 @@ export const TurnEnds = {
   Waiting: "Waiting",
   /** The program asks for more values with `input()` (or a dialog asks) than the trial gives. */
   NeedInput: "NeedInput",
+  /** The program asks data from the web (`get_json`) that the trial does not give. */
+  NeedData: "NeedData",
   Failed: "Failed",
   OutputLimit: "OutputLimit",
   TimeLimit: "TimeLimit",
@@ -37,7 +39,8 @@ export interface Turn {
 }
 
 export interface Driver {
-  readonly run: (code: string, input: string) => Promise<Turn>
+  /** Runs the program with the lines of `input`; `web` gives the answers for `get_json` (saved data of the trial). */
+  readonly run: (code: string, input: string, web: ReadonlyArray<WebData>) => Promise<Turn>
   /** One user action in a window of a program that is `Waiting`. */
   readonly event: (input: TkInput) => Promise<Turn>
   readonly close: () => void
@@ -92,6 +95,7 @@ export const workerDriver = (createWorker: WorkerFactory): DriverFactory => () =
       case "Waiting":
       case "Finished":
       case "NeedInput":
+      case "NeedData":
       case "OutputLimit":
         return finish(message._tag, "")
       case "Asking":
@@ -109,7 +113,7 @@ export const workerDriver = (createWorker: WorkerFactory): DriverFactory => () =
       send()
     })
   return {
-    run: (code, input) => turn(() => port.post({ _tag: "Run", code, inputs: inputLines(input), seed: TestSeed })),
+    run: (code, input, web) => turn(() => port.post({ _tag: "Run", code, inputs: inputLines(input), seed: TestSeed, web })),
     event: (input) => turn(() => port.post({ _tag: "Event", input, layout: [] })),
     close: () => {
       stopTimer()

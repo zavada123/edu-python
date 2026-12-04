@@ -147,7 +147,20 @@ export interface ProgramFile {
 export interface Answers {
   readonly answers?: ReadonlyArray<string>
   readonly files?: ReadonlyArray<ProgramFile>
+  /** Answers of the web for `get_json` of the module `mriya` (`web.ts`). */
+  readonly web?: ReadonlyArray<WebData>
 }
+
+/**
+ * The answer of the web for one address that a program asked with `get_json`. The worker has no network: a run
+ * that asks an address it does not have stops with `NeedData`. The page gets the data (`fetchWebData`) and
+ * runs the program again with it, as with `input()`. Task trials give saved data, so a check does not need
+ * the network and its output is known.
+ */
+export type WebData =
+  | { readonly _tag: "Body"; readonly url: string; readonly body: string }
+  /** The page could not get the data: the program gets an `OSError` with this text (Ukrainian). */
+  | { readonly _tag: "Failed"; readonly url: string; readonly reason: string }
 
 export interface EventRequest extends Answers {
   readonly _tag: "Event"
@@ -196,6 +209,12 @@ export type WorkerMessage =
   | { readonly _tag: "Waiting" }
   | { readonly _tag: "Finished" }
   | { readonly _tag: "NeedInput" }
+  /**
+   * The program asks data from the web (`get_json`) that the request does not have. `event`: the user action or
+   * timer whose handler asks; null when the program asks before `mainloop()`. The page gets the data and sends
+   * the request again with it.
+   */
+  | { readonly _tag: "NeedData"; readonly url: string; readonly event: EventRequest | null }
   /**
    * A dialog waits for the student (JSON of the question, `tkinter/_core.py` `ask`). `event`: the user action
    * or timer whose handler asks; null when the program asks before `mainloop()`. The page sends it again

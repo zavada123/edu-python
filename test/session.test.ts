@@ -4,6 +4,7 @@ import { type Engine, type EngineSink, silentSink } from "../src/engine/engine.t
 import { loadNodeEngine } from "../src/engine/sources.ts"
 import { ChunkKinds, TimeLimitMs, type WorkerMessage, type WorkerRequest } from "../src/engine/protocol.ts"
 import { createRunSession, type RunView, StopReasons, type WorkerFactory } from "../src/core/session.ts"
+import type { WebFetcher } from "../src/core/web-fetch.ts"
 
 let engine: Engine
 
@@ -33,11 +34,14 @@ const engineWorker = (log: Array<WorkerRequest>): WorkerFactory => (onMessage) =
       }
       const result = request._tag === "Run" ? engine.run(request, sink) : engine.event(request, sink)
       progress.forEach(onMessage)
-      onMessage(result._tag === "Asking" ? { ...result, event: request._tag === "Event" ? request : null } : result)
+      onMessage(result._tag === "Asking" || result._tag === "NeedData" ? { ...result, event: request._tag === "Event" ? request : null } : result)
     }, 0)
   },
   terminate: () => undefined
 })
+
+/** The page of a test has no network: a program without `get_json` never asks. */
+const noWeb: WebFetcher = (url) => Promise.resolve({ _tag: "Failed", url, reason: "Немає мережі в тесті." })
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
 
@@ -47,7 +51,7 @@ describe("run session", () => {
   test("runs a program and shows its output", async () => {
     // Arrange
     const views: Array<RunView> = []
-    const session = createRunSession(engineWorker([]), (v) => views.push(v))
+    const session = createRunSession(engineWorker([]), (v) => views.push(v), noWeb)
 
     // Act
     session.start('print("Привіт!")')
@@ -63,7 +67,7 @@ describe("run session", () => {
     // Arrange
     const views: Array<RunView> = []
     const requests: Array<WorkerRequest> = []
-    const session = createRunSession(engineWorker(requests), (v) => views.push(v))
+    const session = createRunSession(engineWorker(requests), (v) => views.push(v), noWeb)
     const code = 'from random import randint\nprint(randint(1, 100))\na = int(input("a? "))\nb = int(input("b? "))\nprint("Сума:", a + b)'
 
     // Act
@@ -89,7 +93,7 @@ describe("run session", () => {
   test("does not show shorter output while a replay repeats the start", async () => {
     // Arrange
     const views: Array<RunView> = []
-    const session = createRunSession(engineWorker([]), (v) => views.push(v))
+    const session = createRunSession(engineWorker([]), (v) => views.push(v), noWeb)
     session.start('print("один")\nprint("два")\nx = input()\nprint(x)')
     await settle()
     const before = views.length
@@ -106,7 +110,7 @@ describe("run session", () => {
   test("explains an error of the program", async () => {
     // Arrange
     const views: Array<RunView> = []
-    const session = createRunSession(engineWorker([]), (v) => views.push(v))
+    const session = createRunSession(engineWorker([]), (v) => views.push(v), noWeb)
 
     // Act
     session.start("pritn(1)")
@@ -129,7 +133,7 @@ describe("run session", () => {
       },
       terminate
     })
-    const session = createRunSession(hanging, (v) => views.push(v))
+    const session = createRunSession(hanging, (v) => views.push(v), noWeb)
 
     // Act
     session.start("while True:\n    pass")
@@ -148,7 +152,7 @@ describe("run session", () => {
       senders.push(onMessage)
       return { post: () => undefined, terminate: () => undefined }
     }
-    const session = createRunSession(factory, (v) => views.push(v))
+    const session = createRunSession(factory, (v) => views.push(v), noWeb)
     session.start("print(1)")
 
     // Act
@@ -163,7 +167,7 @@ describe("run session", () => {
     // Arrange
     const views: Array<RunView> = []
     const log: Array<WorkerRequest> = []
-    const session = createRunSession(engineWorker(log), (v) => views.push(v))
+    const session = createRunSession(engineWorker(log), (v) => views.push(v), noWeb)
     session.start("from tkinter import *\nfrom tkinter import messagebox\nw = Tk()\nButton(w, text=\"Так\", command=lambda: messagebox.showinfo(\"\", \"Добре\")).pack()\nmainloop()")
     await settle()
     const shown = views.at(-1)
@@ -184,7 +188,7 @@ describe("run session", () => {
   test("closes the windows when the student stops the program", async () => {
     // Arrange
     const views: Array<RunView> = []
-    const session = createRunSession(engineWorker([]), (v) => views.push(v))
+    const session = createRunSession(engineWorker([]), (v) => views.push(v), noWeb)
     session.start("from tkinter import *\nw = Tk()\nmainloop()")
     await settle()
 
@@ -194,5 +198,55 @@ describe("run session", () => {
     // Assert
     expect(views.at(-1)?.status).toEqual({ _tag: "Stopped", reason: StopReasons.User })
     expect(views.at(-1)?.scene).toEqual(Option.none())
+  })
+
+  test("gets the data for get_json and runs the program again with it", async () => {
+    // Arrange
+    const views: Array<RunView> = []
+    const requests: Array<WorkerRequest> = []
+    const asked: Array<string> = []
+    const url = "https://api.open-meteo.com/v1/forecast?daily=temperature_2m_max"
+    const fetchWeb: WebFetcher = (address) => {
+      asked.push(address)
+      return Promise.resolve({ _tag: "Body", url: address, body: '{"daily": {"temperature_2m_max": [4, 7.5]}}' })
+    }
+    const session = createRunSession(engineWorker(requests), (v) => views.push(v), fetchWeb)
+
+    // Act
+    session.start(`from mriya import get_json\nd = get_json("${url}")\nprint(max(d["daily"]["temperature_2m_max"]))`)
+    await settle()
+    await settle()
+
+    // Assert
+    expect(asked).toEqual([url])
+    const runs = requests.flatMap((r) => (r._tag === "Run" ? [r] : []))
+    expect(runs.map((r) => r.web?.length)).toEqual([0, 1])
+    const last = views.at(-1)
+    expect(last?.status).toEqual({ _tag: "Finished" })
+    expect(last && textOf(last)).toBe("7.5\n")
+  })
+
+  test("gets the data for get_json in a handler of a window", async () => {
+    // Arrange
+    const views: Array<RunView> = []
+    const log: Array<WorkerRequest> = []
+    const url = "https://geocoding-api.open-meteo.com/v1/search?name=Lviv"
+    const fetchWeb: WebFetcher = (address) => Promise.resolve({ _tag: "Body", url: address, body: '{"results": [{"latitude": 49.84}]}' })
+    const session = createRunSession(engineWorker(log), (v) => views.push(v), fetchWeb)
+    const code = `from tkinter import *\nfrom mriya import get_json\nw = Tk()\nl = Label(w, text="?")\nl.pack()\ndef go():\n    l.config(text=str(get_json("${url}")["results"][0]["latitude"]))\nButton(w, text="Де?", command=go).pack()\nmainloop()`
+    session.start(code)
+    await settle()
+    const scene = views.at(-1)?.scene ?? Option.none()
+    const button = Option.getOrElse(Option.flatMap(scene, (s) => Option.fromNullishOr(s.widgets.find((w) => w.text === "Де?")?.id)), () => 0)
+
+    // Act
+    session.send({ _tag: "Invoke", widget: button }, [])
+    await settle()
+    await settle()
+
+    // Assert
+    expect(log.map((r) => r._tag)).toEqual(["Run", "Event", "Event"])
+    expect(views.at(-1)?.status).toEqual({ _tag: "Window" })
+    expect(JSON.stringify(views.at(-1)?.scene)).toContain("49.84")
   })
 })

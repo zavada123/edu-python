@@ -128,10 +128,12 @@ const execute = (ready: Engine, start: WorkerMessage, call: (sink: EngineSink) =
     }
   })
   send()
-  asking = result._tag === "Asking"
-  post(result._tag === "Asking" ? { ...result, event } : result)
-  // Timers work only while the windows wait for the user (also while a dialog of a handler waits).
-  if (result._tag !== "Waiting" && result._tag !== "Asking") clearTimers()
+  // A handler that waits for a dialog or for data from the web is sent again: timers wait until then.
+  const paused = result._tag === "Asking" || result._tag === "NeedData"
+  asking = paused
+  post(paused ? { ...result, event } : result)
+  // Timers work only while the windows wait for the user (also while a handler waits).
+  if (result._tag !== "Waiting" && !paused) clearTimers()
 }
 
 const handle = (ready: Engine, request: EventRequest): void => {

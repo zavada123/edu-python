@@ -22,8 +22,10 @@ import {
   safeFileName,
   type TurtleOp,
   type ValueKind,
-  ValueKinds
+  ValueKinds,
+  type WebData
 } from "./protocol.ts"
+import { webDataFor, webUrlProblem } from "./web.ts"
 
 /** Receives the output of a run while the program works. */
 export interface EngineSink {
@@ -47,6 +49,8 @@ export interface EngineSink {
 export type RunResult =
   | { readonly _tag: "Finished" }
   | { readonly _tag: "NeedInput" }
+  /** The program asks data from the web (`get_json`) that the request does not have: the caller gets it and runs again. */
+  | { readonly _tag: "NeedData"; readonly url: string }
   /** A dialog of `tkinter` waits for the student: the caller asks and runs the request again with the answer. */
   | { readonly _tag: "Asking"; readonly dialog: string }
   /** The program is at `mainloop()`: its windows wait for user actions (`event`). */
@@ -123,6 +127,10 @@ export const loadEngine = async (sources: EngineSources): Promise<Engine> => {
   let answers = "[]"
   /** Set by `tk_ask`: the dialog that waits for the student. */
   let asking: string | null = null
+  /** Answers of the web of the request (`get_json`). */
+  let web: ReadonlyArray<WebData> = []
+  /** Set by `web` during a run: the address that the request has no answer for. */
+  let needData: string | null = null
 
   const emit = (chunk: Chunk): void => {
     if (written >= MaxOutputChars) return
@@ -225,6 +233,19 @@ export const loadEngine = async (sources: EngineSources): Promise<Engine> => {
       const bytes = fromBase64(text(base64))
       return bytes === null ? "unknown" : imageOf(bytes) ?? "unknown"
     },
+    /** The answer for `get_json` (JSON for `_mriya_web.py`), or null: the run stops and the caller gets the data. */
+    web: (url: unknown): string | null => {
+      flush()
+      const address = text(url)
+      const problem = webUrlProblem(address)
+      if (problem !== "") return JSON.stringify({ t: "error", reason: problem })
+      const found = webDataFor(web, address)
+      if (found === undefined) {
+        needData = address
+        return null
+      }
+      return found._tag === "Body" ? JSON.stringify({ t: "body", body: found.body }) : JSON.stringify({ t: "error", reason: found.reason })
+    },
     tk_download: (path: unknown) => {
       const name = safeFileName(text(path))
       const bytes = readFile(text(path))
@@ -254,6 +275,8 @@ export const loadEngine = async (sources: EngineSources): Promise<Engine> => {
   const answer = (request: Answers): void => {
     answers = JSON.stringify(request.answers ?? [])
     asking = null
+    web = request.web ?? []
+    needData = null
     for (const file of request.files ?? []) {
       const name = safeFileName(file.name)
       if (name !== null && file.data.length <= MaxFileBytes) python.FS.writeFile(`/${name}`, file.data)
@@ -278,6 +301,7 @@ export const loadEngine = async (sources: EngineSources): Promise<Engine> => {
     const waits = python.globals.get("_mriya_waits") === true
     sink = silentSink
     if (input.needed) return { _tag: "NeedInput" }
+    if (needData !== null) return { _tag: "NeedData", url: needData }
     if (asking !== null) return { _tag: "Asking", dialog: asking }
     if (traceback !== "") return { _tag: "Failed", traceback }
     return waits ? { _tag: "Waiting" } : { _tag: "Finished" }

@@ -7,6 +7,7 @@ import random
 import sys
 
 import _mriya
+from _mriya_web import _NeedData
 
 
 class _NeedInput(BaseException):
@@ -184,8 +185,8 @@ def _mriya_run(source, seed):
             # IDLE keeps such a window open, Python does not: the student adds `mainloop()` (errors.ts).
             return "RuntimeError: the program ended without mainloop(), so its window closed\n"
         return ""
-    except _NeedInput:
-        # The engine knows about it: `next_input` returned None.
+    except (_NeedInput, _NeedData):
+        # The engine knows about it: `next_input` or `web` returned None.
         return ""
     except SystemExit:
         return ""
@@ -220,6 +221,9 @@ def _mriya_event(source):
         return ""
     try:
         tk._dispatch(source)
+        return ""
+    except _NeedData:
+        # A handler asks data from the web: the page gets it and sends the action again (protocol.ts).
         return ""
     except BaseException as error:
         return _traceback(error)

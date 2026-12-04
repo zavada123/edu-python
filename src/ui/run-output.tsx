@@ -3,6 +3,7 @@ import { type ReactNode, type RefObject, type SyntheticEvent, useEffect, useRef,
 import { Alert, AlertTones, cn } from "./kit.tsx"
 import { ChunkKinds } from "../engine/protocol.ts"
 import { createRunSession, idleView, type RunSession, type RunStatus, type RunView, type StopReason, StopReasons, type WorkerFactory } from "../core/session.ts"
+import { fetchWebData } from "../core/web-fetch.ts"
 import { CodeText } from "./code-text.tsx"
 import type { EditorHandle, SyntaxCheck } from "./code-editor.tsx"
 import { createSyntaxChecker, type SyntaxChecker } from "../core/syntax-check.ts"
@@ -191,7 +192,7 @@ export function usePythonRun(worker: WorkerFactory): PythonRun {
   const workerRef = useRef(worker)
 
   useEffect(() => {
-    const created = createRunSession(workerRef.current, setView)
+    const created = createRunSession(workerRef.current, setView, fetchWebData)
     session.current = created
     return () => {
       created.dispose()

@@ -7,47 +7,11 @@
 export type ApiItem = readonly [kind: string, cls: string, params?: string]
 
 /** Modules that `import` finds in the engine. */
-export const apiImportable: ReadonlyArray<string> = ["_asyncio","abc","array","asyncio","base64","binascii","builtins","cmath","collections","copy","datetime","deflate","errno","fnmatch","framebuf","functools","gc","gzip","hashlib","heapq","hmac","html","inspect","io","itertools","js","jsffi","json","locale","logging","math","micropython","operator","os","pathlib","platform","random","re","select","stat","string","struct","sys","tarfile","time","tkinter","turtle","types","uctypes","unittest","uu","vfs","weakref","zlib"]
+export const apiImportable: ReadonlyArray<string> = ["_asyncio","abc","array","asyncio","base64","binascii","builtins","cmath","collections","copy","datetime","deflate","errno","fnmatch","framebuf","functools","gc","gzip","hashlib","heapq","hmac","html","inspect","io","itertools","js","jsffi","json","locale","logging","math","micropython","mriya","operator","os","pathlib","platform","random","re","select","stat","string","struct","sys","tarfile","time","tkinter","turtle","types","uctypes","unittest","uu","vfs","weakref","zlib"]
 
 export const apiBuiltins: ReadonlyArray<string> = ["ArithmeticError","AssertionError","AttributeError","BaseException","EOFError","Ellipsis","Exception","GeneratorExit","ImportError","IndentationError","IndexError","KeyError","KeyboardInterrupt","LookupError","MemoryError","NameError","NotImplemented","NotImplementedError","OSError","OverflowError","RuntimeError","StopAsyncIteration","StopIteration","SyntaxError","SystemExit","TypeError","UnicodeError","ValueError","ZeroDivisionError","abs","all","any","bin","bool","bytearray","bytes","callable","chr","classmethod","compile","complex","delattr","dict","dir","divmod","enumerate","eval","exec","execfile","filter","float","frozenset","getattr","globals","hasattr","hash","help","hex","id","input","int","isinstance","issubclass","iter","len","list","locals","map","max","memoryview","min","next","object","oct","open","ord","pow","print","property","range","repr","reversed","round","set","setattr","slice","sorted","staticmethod","str","sum","super","tuple","type","zip"]
 
 export const apiModules: Readonly<Record<string, Readonly<Record<string, ApiItem>>>> = {
- "tkinter.scrolledtext": {
-  "Frame": [
-   "c",
-   "tkinter._widgets.Frame",
-   "master=None, cnf={}, **kw"
-  ],
-  "Scrollbar": [
-   "c",
-   "tkinter._lists.Scrollbar",
-   "master=None, cnf={}, **kw"
-  ],
-  "ScrolledText": ["c", "tkinter.scrolledtext.ScrolledText", "master=None, **kw"],
-  "Text": [
-   "c",
-   "tkinter._text.Text",
-   "master=None, cnf={}, **kw"
-  ],
-  "Widget": [
-   "c",
-   "tkinter._widgets.Widget",
-   "master=None, cnf={}, **kw"
-  ]
- },
- "random": {
-  "choice": ["f", ""],
-  "getrandbits": ["f", ""],
-  "randint": ["f", ""],
-  "random": ["f", ""],
-  "randrange": ["f", ""],
-  "seed": ["f", ""],
-  "uniform": ["f", ""]
- },
- "tkinter.colorchooser": {
-  "askcolor": ["f", "", "color=None, **options"],
-  "Chooser": ["c", "tkinter.colorchooser.Chooser", "master=None, **options"]
- },
  "tkinter.filedialog": {
   "app": ["v", ""],
   "askdirectory": ["f", "", "**options"],
@@ -60,93 +24,6 @@ export const apiModules: Readonly<Record<string, Readonly<Record<string, ApiItem
   "Open": ["c", "tkinter.filedialog.Open", "master=None, **options"],
   "os": ["m", ""],
   "SaveAs": ["c", "tkinter.filedialog.SaveAs", "master=None, **options"]
- },
- "turtle": {
-  "back": ["f", "", "distance"],
-  "backward": ["f", "", "distance"],
-  "begin_fill": ["f", "", ""],
-  "bgcolor": ["f", "", "*args"],
-  "bk": ["f", "", "distance"],
-  "bye": ["f", "", ""],
-  "circle": ["f", "", "radius, extent=None, steps=None"],
-  "clear": ["f", "", ""],
-  "color": ["f", "", "*args"],
-  "colormode": ["f", "", "mode=None"],
-  "distance": ["f", "", "x, y=None"],
-  "done": ["f", "", ""],
-  "dot": ["f", "", "size=None, *color"],
-  "down": ["f", "", ""],
-  "end_fill": ["f", "", ""],
-  "exitonclick": ["f", "", ""],
-  "fd": ["f", "", "distance"],
-  "fillcolor": ["f", "", "*args"],
-  "filling": ["f", "", ""],
-  "forward": ["f", "", "distance"],
-  "goto": ["f", "", "x, y=None"],
-  "heading": ["f", "", ""],
-  "hideturtle": ["f", "", ""],
-  "home": ["f", "", ""],
-  "ht": ["f", "", ""],
-  "isdown": ["f", "", ""],
-  "isvisible": ["f", "", ""],
-  "left": ["f", "", "angle"],
-  "lt": ["f", "", "angle"],
-  "mainloop": ["f", "", ""],
-  "math": ["m", ""],
-  "pd": ["f", "", ""],
-  "Pen": ["c", "turtle.Turtle", ""],
-  "pencolor": ["f", "", "*args"],
-  "pendown": ["f", "", ""],
-  "pensize": ["f", "", "width=None"],
-  "penup": ["f", "", ""],
-  "pos": ["f", "", ""],
-  "position": ["f", "", ""],
-  "pu": ["f", "", ""],
-  "RawTurtle": ["c", "turtle.Turtle", ""],
-  "reset": ["f", "", ""],
-  "right": ["f", "", "angle"],
-  "rt": ["f", "", "angle"],
-  "Screen": ["f", "", ""],
-  "seth": ["f", "", "angle"],
-  "setheading": ["f", "", "angle"],
-  "setpos": ["f", "", "x, y=None"],
-  "setposition": ["f", "", "x, y=None"],
-  "setup": ["f", "", "*args, **kwargs"],
-  "setx": ["f", "", "x"],
-  "sety": ["f", "", "y"],
-  "shape": ["f", "", "name=None"],
-  "shapesize": ["f", "", "*args, **kwargs"],
-  "showturtle": ["f", "", ""],
-  "speed": ["f", "", "speed=None"],
-  "st": ["f", "", ""],
-  "stamp": ["f", "", ""],
-  "title": ["f", "", "*args"],
-  "towards": ["f", "", "x, y=None"],
-  "tracer": ["f", "", "*args, **kwargs"],
-  "Turtle": ["c", "turtle.Turtle", ""],
-  "up": ["f", "", ""],
-  "update": ["f", "", ""],
-  "width": ["f", "", "width=None"],
-  "write": ["f", "", "arg, move=False, align=\"left\", font=(\"Arial\", 8, \"normal\")"],
-  "xcor": ["f", "", ""],
-  "ycor": ["f", "", ""]
- },
- "time": {
-  "const": ["f", ""],
-  "gmtime": ["f", ""],
-  "localtime": ["f", ""],
-  "mktime": ["f", ""],
-  "sleep": ["f", ""],
-  "sleep_ms": ["f", ""],
-  "sleep_us": ["f", ""],
-  "strftime": ["f", ""],
-  "ticks_add": ["f", ""],
-  "ticks_cpu": ["f", ""],
-  "ticks_diff": ["f", ""],
-  "ticks_ms": ["f", ""],
-  "ticks_us": ["f", ""],
-  "time": ["f", ""],
-  "time_ns": ["f", ""]
  },
  "tkinter.simpledialog": {
   "askfloat": ["f", "", "title, prompt, **kw"],
@@ -259,6 +136,29 @@ export const apiModules: Readonly<Record<string, Readonly<Record<string, ApiItem
   "Treeview": [
    "c",
    "tkinter._themed.Treeview",
+   "master=None, cnf={}, **kw"
+  ]
+ },
+ "tkinter.scrolledtext": {
+  "Frame": [
+   "c",
+   "tkinter._widgets.Frame",
+   "master=None, cnf={}, **kw"
+  ],
+  "Scrollbar": [
+   "c",
+   "tkinter._lists.Scrollbar",
+   "master=None, cnf={}, **kw"
+  ],
+  "ScrolledText": ["c", "tkinter.scrolledtext.ScrolledText", "master=None, **kw"],
+  "Text": [
+   "c",
+   "tkinter._text.Text",
+   "master=None, cnf={}, **kw"
+  ],
+  "Widget": [
+   "c",
+   "tkinter._widgets.Widget",
    "master=None, cnf={}, **kw"
   ]
  },
@@ -566,6 +466,115 @@ export const apiModules: Readonly<Record<string, Readonly<Record<string, ApiItem
   "YES": ["v", ""],
   "YESNO": ["v", ""],
   "YESNOCANCEL": ["v", ""]
+ },
+ "time": {
+  "const": ["f", ""],
+  "gmtime": ["f", ""],
+  "localtime": ["f", ""],
+  "mktime": ["f", ""],
+  "sleep": ["f", ""],
+  "sleep_ms": ["f", ""],
+  "sleep_us": ["f", ""],
+  "strftime": ["f", ""],
+  "ticks_add": ["f", ""],
+  "ticks_cpu": ["f", ""],
+  "ticks_diff": ["f", ""],
+  "ticks_ms": ["f", ""],
+  "ticks_us": ["f", ""],
+  "time": ["f", ""],
+  "time_ns": ["f", ""]
+ },
+ "json": {
+  "dump": ["f", ""],
+  "dumps": ["f", ""],
+  "load": ["f", ""],
+  "loads": ["f", ""]
+ },
+ "tkinter.colorchooser": {
+  "askcolor": ["f", "", "color=None, **options"],
+  "Chooser": ["c", "tkinter.colorchooser.Chooser", "master=None, **options"]
+ },
+ "mriya": {
+  "get_json": ["f", "", "url"]
+ },
+ "random": {
+  "choice": ["f", ""],
+  "getrandbits": ["f", ""],
+  "randint": ["f", ""],
+  "random": ["f", ""],
+  "randrange": ["f", ""],
+  "seed": ["f", ""],
+  "uniform": ["f", ""]
+ },
+ "turtle": {
+  "back": ["f", "", "distance"],
+  "backward": ["f", "", "distance"],
+  "begin_fill": ["f", "", ""],
+  "bgcolor": ["f", "", "*args"],
+  "bk": ["f", "", "distance"],
+  "bye": ["f", "", ""],
+  "circle": ["f", "", "radius, extent=None, steps=None"],
+  "clear": ["f", "", ""],
+  "color": ["f", "", "*args"],
+  "colormode": ["f", "", "mode=None"],
+  "distance": ["f", "", "x, y=None"],
+  "done": ["f", "", ""],
+  "dot": ["f", "", "size=None, *color"],
+  "down": ["f", "", ""],
+  "end_fill": ["f", "", ""],
+  "exitonclick": ["f", "", ""],
+  "fd": ["f", "", "distance"],
+  "fillcolor": ["f", "", "*args"],
+  "filling": ["f", "", ""],
+  "forward": ["f", "", "distance"],
+  "goto": ["f", "", "x, y=None"],
+  "heading": ["f", "", ""],
+  "hideturtle": ["f", "", ""],
+  "home": ["f", "", ""],
+  "ht": ["f", "", ""],
+  "isdown": ["f", "", ""],
+  "isvisible": ["f", "", ""],
+  "left": ["f", "", "angle"],
+  "lt": ["f", "", "angle"],
+  "mainloop": ["f", "", ""],
+  "math": ["m", ""],
+  "pd": ["f", "", ""],
+  "Pen": ["c", "turtle.Turtle", ""],
+  "pencolor": ["f", "", "*args"],
+  "pendown": ["f", "", ""],
+  "pensize": ["f", "", "width=None"],
+  "penup": ["f", "", ""],
+  "pos": ["f", "", ""],
+  "position": ["f", "", ""],
+  "pu": ["f", "", ""],
+  "RawTurtle": ["c", "turtle.Turtle", ""],
+  "reset": ["f", "", ""],
+  "right": ["f", "", "angle"],
+  "rt": ["f", "", "angle"],
+  "Screen": ["f", "", ""],
+  "seth": ["f", "", "angle"],
+  "setheading": ["f", "", "angle"],
+  "setpos": ["f", "", "x, y=None"],
+  "setposition": ["f", "", "x, y=None"],
+  "setup": ["f", "", "*args, **kwargs"],
+  "setx": ["f", "", "x"],
+  "sety": ["f", "", "y"],
+  "shape": ["f", "", "name=None"],
+  "shapesize": ["f", "", "*args, **kwargs"],
+  "showturtle": ["f", "", ""],
+  "speed": ["f", "", "speed=None"],
+  "st": ["f", "", ""],
+  "stamp": ["f", "", ""],
+  "title": ["f", "", "*args"],
+  "towards": ["f", "", "x, y=None"],
+  "tracer": ["f", "", "*args, **kwargs"],
+  "Turtle": ["c", "turtle.Turtle", ""],
+  "up": ["f", "", ""],
+  "update": ["f", "", ""],
+  "width": ["f", "", "width=None"],
+  "write": ["f", "", "arg, move=False, align=\"left\", font=(\"Arial\", 8, \"normal\")"],
+  "xcor": ["f", "", ""],
+  "ycor": ["f", "", ""]
  }
 }
 

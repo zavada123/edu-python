@@ -1,10 +1,12 @@
 /**
  * One "Run" of a program on the page: starts the worker, keeps the time limit, asks for `input()` values
  * and runs the program again with them (`protocol.ts`), sends the user actions in the windows of a tkinter
- * program, and builds the state that the view shows.
+ * program, gets the data of the web for `get_json` (`web-fetch.ts`) and builds the state that the view shows.
  */
 import { Option } from "effect"
 import { explainError, type ProgramError } from "./errors.ts"
+import type { WebFetcher } from "./web-fetch.ts"
+import { MaxWebRequests } from "../engine/web.ts"
 import { decodeAsk, decodeDialog, decodeImage, decodeScene, type TkAsk, type TkDialog, type TkImage, type TkScene } from "./tk-scene.ts"
 import {
   type Chunk,
@@ -15,6 +17,7 @@ import {
   type TkBox,
   type TkInput,
   type TurtleOp,
+  type WebData,
   type WorkerMessage,
   type WorkerRequest
 } from "../engine/protocol.ts"
@@ -91,7 +94,13 @@ const MaxSeed = 2 ** 30
 
 const isBusy = (status: RunStatus): boolean => status._tag === "Loading" || status._tag === "Running"
 
-export const createRunSession = (createWorker: WorkerFactory, onChange: (view: RunView) => void): RunSession => {
+const tooManyRequests = (url: string): WebData => ({
+  _tag: "Failed",
+  url,
+  reason: `Програма просить дані забагато разів: не більше ${MaxWebRequests} адрес за один запуск.`
+})
+
+export const createRunSession = (createWorker: WorkerFactory, onChange: (view: RunView) => void, fetchWeb: WebFetcher): RunSession => {
   let worker: WorkerPort | null = null
   /** Messages of a worker that was stopped are not used. */
   let generation = 0
@@ -109,6 +118,8 @@ export const createRunSession = (createWorker: WorkerFactory, onChange: (view: R
   let runAnswers: Array<string> = []
   /** The user action whose handler asks, with the answers so far; null when the run itself asks. */
   let asker: EventRequest | null = null
+  /** Answers of the web that the run got (`get_json`), sent with each replay and each user action. */
+  let web: Array<WebData> = []
 
   const publish = (next: RunView): void => {
     view = next
@@ -207,6 +218,9 @@ export const createRunSession = (createWorker: WorkerFactory, onChange: (view: R
         return finish({ _tag: "Finished" })
       case "NeedInput":
         return finish({ _tag: "WaitingInput" })
+      case "NeedData":
+        if (message.event !== null) done()
+        return getData(message.url, message.event)
       case "Failed":
         done()
         return finish({ _tag: "Failed", error: explainError(message.traceback, code) })
@@ -234,7 +248,21 @@ export const createRunSession = (createWorker: WorkerFactory, onChange: (view: R
     segmentChunks = []
     segmentOps = []
     publish({ ...view, status: { _tag: "Loading" } })
-    workerNow().post({ _tag: "Run", code, inputs: [...inputs], seed, answers: [...runAnswers], files })
+    workerNow().post({ _tag: "Run", code, inputs: [...inputs], seed, answers: [...runAnswers], files, web: [...web] })
+  }
+
+  /** The program waits for the data of `url`: the page gets it and runs the program (or its handler) again. */
+  const getData = (url: string, event: EventRequest | null): void => {
+    clearTimer()
+    const own = generation
+    const answer = web.length >= MaxWebRequests ? Promise.resolve(tooManyRequests(url)) : fetchWeb(url)
+    void answer.then((data) => {
+      if (own !== generation) return
+      web = [...web, data]
+      if (event === null) return segment()
+      armTimer()
+      postEvent({ ...event, web: [...web] })
+    })
   }
 
   /** Files of the last answer: the engine writes them once. */
@@ -257,6 +285,7 @@ export const createRunSession = (createWorker: WorkerFactory, onChange: (view: R
       runAnswers = []
       files = []
       asker = null
+      web = []
       view = idleView
       segment()
     },
@@ -269,7 +298,7 @@ export const createRunSession = (createWorker: WorkerFactory, onChange: (view: R
     send: (input, layout) => {
       if (view.status._tag !== "Window" || worker === null) return
       if (input._tag === "Mouse" && input.kind === MouseKinds.Motion && pending > 0) return
-      postEvent({ _tag: "Event", input, layout, answers: [] })
+      postEvent({ _tag: "Event", input, layout, answers: [], web: [...web] })
     },
     answer: (value, given = []) => {
       if (view.status._tag !== "Asking") return
@@ -279,7 +308,7 @@ export const createRunSession = (createWorker: WorkerFactory, onChange: (view: R
         files = given
         return segment()
       }
-      const request: EventRequest = { ...asker, answers: [...(asker.answers ?? []), json], files: given }
+      const request: EventRequest = { ...asker, answers: [...(asker.answers ?? []), json], files: given, web: [...web] }
       publish({ ...view, status: { _tag: "Running" } })
       postEvent(request)
     },

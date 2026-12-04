@@ -70,6 +70,8 @@ const turnProblem = (turn: Turn, code: string): string => {
       return ""
     case TurnEnds.NeedInput:
       return "Програма чекає більше значень, ніж дає це випробування. Перевір, скільки разів у ній викликається `input()`."
+    case TurnEnds.NeedData:
+      return "Програма просить дані з адреси, якої немає в цьому завданні. Перевір адресу в `get_json()`: її треба взяти з умови без змін."
     case TurnEnds.Failed: {
       const error = explainError(turn.traceback, code)
       const line = error.line._tag === "Some" ? ` у рядку ${error.line.value}` : ""
@@ -85,7 +87,7 @@ const turnProblem = (turn: Turn, code: string): string => {
 }
 
 const runConsole = async (driver: Driver, code: string, trial: ConsoleTrial): Promise<TrialResult> => {
-  const turn = await driver.run(code, trial.input)
+  const turn = await driver.run(code, trial.input, trial.web)
   const problem = turnProblem(turn, code)
   const got = normalizeOutput(turn.output)
   const want = normalizeOutput(trial.output)
@@ -243,7 +245,7 @@ const NO_WINDOW = "Вікно не відкрилося або закрилос�
 
 const runWindow = async (driver: Driver, code: string, trial: WindowTrial): Promise<TrialResult> => {
   const wrong = (message: string): TrialResult => ({ _tag: "Wrong", label: trial.label, message, compare: noCompare })
-  const first = await driver.run(code, "")
+  const first = await driver.run(code, "", [])
   const problem = turnProblem(first, code)
   if (problem !== "") return wrong(problem)
   let scene = first.end === TurnEnds.Waiting ? sceneOf(first.scene) : null
@@ -356,7 +358,7 @@ const drawingProblem = (ops: readonly TurtleOp[], check: DrawingCheck, why: stri
 }
 
 const runDrawing = async (driver: Driver, code: string, trial: DrawingTrial): Promise<TrialResult> => {
-  const turn = await driver.run(code, trial.input)
+  const turn = await driver.run(code, trial.input, [])
   const problem = turnProblem(turn, code)
   const message = problem !== "" ? problem : trial.expect.map((c) => drawingProblem(turn.ops, c, trial.why)).find((m) => m !== "")
   return message === undefined ? { _tag: "Passed", label: trial.label } : { _tag: "Wrong", label: trial.label, message, compare: noCompare }
