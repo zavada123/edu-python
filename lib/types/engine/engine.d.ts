@@ -23,6 +23,11 @@ export type RunResult = {
 } | {
     readonly _tag: "NeedInput";
 }
+/** The program asks data from the web (`get_json`) that the request does not have: the caller gets it and runs again. */
+ | {
+    readonly _tag: "NeedData";
+    readonly url: string;
+}
 /** A dialog of `tkinter` waits for the student: the caller asks and runs the request again with the answer. */
  | {
     readonly _tag: "Asking";

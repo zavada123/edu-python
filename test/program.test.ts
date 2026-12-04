@@ -41,6 +41,15 @@ describe("runProgram", () => {
     expect(result).toEqual({ _tag: "NeedsInput", output: "старт\n" })
   })
 
+  test("reports get_json as an OSError: the test has no network", () => {
+    // Act
+    const result = runProgram(engine, 'from mriya import get_json\nprint(get_json("https://api.open-meteo.com/v1/forecast"))', "", ignore)
+
+    // Assert
+    expect(result._tag).toBe("Crashed")
+    expect(result._tag === "Crashed" && result.traceback).toContain("OSError")
+  })
+
   test("keeps the output before an error and the traceback", () => {
     // Act
     const result = runProgram(engine, 'print("до")\nprint(1 / 0)', "", ignore)

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest"
 import { loadNodeEngine } from "../src/engine/sources.ts"
 import { engineDriver } from "../src/engine/quest-driver.ts"
-import { runProgram } from "../src/engine/program.ts"
+import { NoNetworkInTests, runProgram } from "../src/engine/program.ts"
 import type { Engine } from "../src/engine/engine.ts"
 import {
   allSteps,
@@ -90,10 +90,13 @@ describe("program steps", () => {
 describe("lessons", () => {
   test.each(lessons.map((s) => [s.id, s.example] as const))("the example of %s runs without an error", (_, example) => {
     // Act: a name and a number, or only a number
-    const results = ["Олена\n12\n", "42\n"].map((input) => runProgram(engine, example, input, ignore)._tag)
+    const results = ["Олена\n12\n", "42\n"].map((input) => runProgram(engine, example, input, ignore))
 
-    // Assert
-    expect(results).toContain("Finished")
+    // Assert: the tests have no network, so an example with `get_json` stops at it with the message about it
+    const ends = example.includes("get_json(")
+      ? results.map((r) => r._tag === "Crashed" && r.traceback.includes(NoNetworkInTests))
+      : results.map((r) => r._tag === "Finished")
+    expect(ends).toContain(true)
   })
 })
 
@@ -249,6 +252,14 @@ describe("checks", () => {
 
     // Assert
     expect(message).toContain("немає фігури, зафарбованої кольором «yellow»")
+  })
+
+  test("a program that reads another address gets a message about the address", async () => {
+    // Act
+    const message = await firstMessage("hottest-day", stepById("hottest-day").solution.replace("forecast_days=7", "forecast_days=3"))
+
+    // Assert
+    expect(message).toContain("get_json")
   })
 
   test("the distance can come from math.hypot too", async () => {

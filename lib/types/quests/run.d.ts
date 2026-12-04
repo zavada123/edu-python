@@ -4,7 +4,7 @@
  * (`runTrial`) is the same for both, so the tests in Node check what the student gets in the browser.
  */
 import type { WorkerFactory } from "../core/session.ts";
-import { type TkInput, type TurtleOp } from "../engine/protocol.ts";
+import { type TkInput, type TurtleOp, type WebData } from "../engine/protocol.ts";
 export declare const TurnEnds: {
     /** The program ended. */
     readonly Finished: "Finished";
@@ -12,6 +12,8 @@ export declare const TurnEnds: {
     readonly Waiting: "Waiting";
     /** The program asks for more values with `input()` (or a dialog asks) than the trial gives. */
     readonly NeedInput: "NeedInput";
+    /** The program asks data from the web (`get_json`) that the trial does not give. */
+    readonly NeedData: "NeedData";
     readonly Failed: "Failed";
     readonly OutputLimit: "OutputLimit";
     readonly TimeLimit: "TimeLimit";
@@ -34,7 +36,8 @@ export interface Turn {
     readonly ops: readonly TurtleOp[];
 }
 export interface Driver {
-    readonly run: (code: string, input: string) => Promise<Turn>;
+    /** Runs the program with the lines of `input`; `web` gives the answers for `get_json` (saved data of the trial). */
+    readonly run: (code: string, input: string, web: ReadonlyArray<WebData>) => Promise<Turn>;
     /** One user action in a window of a program that is `Waiting`. */
     readonly event: (input: TkInput) => Promise<Turn>;
     readonly close: () => void;

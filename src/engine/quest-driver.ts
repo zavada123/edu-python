@@ -4,7 +4,7 @@
  */
 import type { Driver, DriverFactory, Turn, TurnEnd } from "../quests/run.ts"
 import { type Engine, type EngineSink, type RunResult, silentSink } from "./engine.ts"
-import { ChunkKinds, inputLines, TestSeed, type TurtleOp } from "./protocol.ts"
+import { ChunkKinds, inputLines, TestSeed, type TurtleOp, type WebData } from "./protocol.ts"
 
 const endOf = (result: RunResult): TurnEnd => {
   switch (result._tag) {
@@ -15,6 +15,8 @@ const endOf = (result: RunResult): TurnEnd => {
       return result._tag
     case "Asking":
       return "NeedInput"
+    case "NeedData":
+      return "NeedData"
   }
 }
 
@@ -49,7 +51,8 @@ export const engineDriver = (engine: Engine): DriverFactory => (): Driver => {
     return Promise.resolve({ end, output: out.output, scene: out.scene, traceback: result._tag === "Failed" ? result.traceback : "", dialogs: out.dialogs, ops: out.ops })
   }
   return {
-    run: (code, input) => turn((sink) => engine.run({ _tag: "Run", code, inputs: inputLines(input), seed: TestSeed }, sink)),
+    run: (code, input, web: ReadonlyArray<WebData>) =>
+      turn((sink) => engine.run({ _tag: "Run", code, inputs: inputLines(input), seed: TestSeed, web }, sink)),
     event: (input) => turn((sink) => engine.event({ _tag: "Event", input, layout: [] }, sink)),
     close: () => undefined
   }

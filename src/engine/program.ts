@@ -6,6 +6,9 @@
 import { type Engine, silentSink } from "./engine.ts"
 import { ChunkKinds, inputLines, TestSeed } from "./protocol.ts"
 
+/** The error of `get_json` in a run without web data (Ukrainian, as the errors of `_mriya_web.py`). */
+export const NoNetworkInTests = "У перевірці немає інтернету: дані з сайту тут не можна отримати."
+
 /** The same tags as `ProgramRun` of `@mriya/domain` (the server adds `TimeLimit`). */
 export type ProgramResult =
   | { readonly _tag: "Finished"; readonly output: string }
@@ -43,5 +46,8 @@ export const runProgram = (engine: Engine, code: string, input: string, onOverfl
       return { _tag: "NeedsInput", output: text }
     case "Failed":
       return { _tag: "Crashed", output: text, traceback: result.traceback }
+    // A test has no network: a program that asks data from the web gets the error that a page without network gives.
+    case "NeedData":
+      return { _tag: "Crashed", output: text, traceback: `OSError: ${NoNetworkInTests}\n` }
   }
 }

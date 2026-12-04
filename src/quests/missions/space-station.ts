@@ -10,6 +10,7 @@ const trial = (label: string, input: string, output: string, why: string, mistak
   _tag: "Console",
   label,
   input,
+  web: [],
   output,
   why,
   mistakes

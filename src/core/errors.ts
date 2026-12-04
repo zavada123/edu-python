@@ -28,7 +28,7 @@ const KnownNames = [
   "create_polygon", "create_arc", "create_text", "destroy", "textvariable"
 ] as const
 
-const AvailableModules = ["turtle", "tkinter", "random", "math"] as const
+const AvailableModules = ["turtle", "tkinter", "random", "math", "mriya"] as const
 
 const HeaderKeyword = /^\s*(if|elif|else|for|while|def|class|try|except|finally|with)\b/
 const TypographicQuotes = /[“”„«»‘’‚]/
@@ -351,7 +351,7 @@ const explainMessage = (message: string, code: string): string => {
       const guess = similar(module, AvailableModules)
       return Option.isSome(guess)
         ? `Python не знає модуля \`${codeSafe(module)}\`. Можливо, \`${guess.value}\`?`
-        : `Модуля \`${codeSafe(module)}\` тут немає. Можна підключати \`turtle\`, \`tkinter\`, \`random\` і \`math\`.`
+        : `Модуля \`${codeSafe(module)}\` тут немає. Можна підключати \`turtle\`, \`tkinter\`, \`random\`, \`math\` і \`mriya\`.`
     }
     case "IndentationError":
       return detail.includes("unexpected indent")
@@ -371,6 +371,9 @@ const explainMessage = (message: string, code: string): string => {
       return detail.includes("recursion")
         ? "Функція викликає сама себе без кінця."
         : "Під час роботи програми сталася помилка."
+    case "OSError":
+      // `get_json` of `mriya` explains its errors itself, in Ukrainian (`_mriya_web.py`).
+      return /[а-яієїґ]/i.test(detail) ? detail : "Не вдалося прочитати файл або дані."
     case "MemoryError":
       return "Програмі забракло пам'яті. Можливо, список або текст росте без кінця."
     case "OverflowError":

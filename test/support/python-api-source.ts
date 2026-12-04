@@ -12,7 +12,7 @@ import { splitParams } from "../../src/core/python-names.ts"
 /** Modules for the hints of the editor: what students import. */
 export const ApiModules = [
   "tkinter", "tkinter.messagebox", "tkinter.ttk", "tkinter.filedialog", "tkinter.simpledialog",
-  "tkinter.colorchooser", "tkinter.scrolledtext", "tkinter.font", "turtle", "math", "random", "time"
+  "tkinter.colorchooser", "tkinter.scrolledtext", "tkinter.font", "turtle", "math", "random", "time", "mriya"
 ] as const
 
 const introspect = (modules: ReadonlyArray<string>): string => `

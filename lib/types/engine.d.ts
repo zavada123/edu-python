@@ -8,3 +8,4 @@ export { type ProgramResult, runProgram } from "./engine/program.ts";
 export * from "./engine/protocol.ts";
 export { engineSources, loadNodeEngine, pythonLibrary, pythonPrelude } from "./engine/sources.ts";
 export { engineDriver } from "./engine/quest-driver.ts";
+export { MaxWebBytes, MaxWebRequests, webDataFor, type WebHost, WebHosts, webUrlProblem } from "./engine/web.ts";
