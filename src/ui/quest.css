@@ -107,3 +107,15 @@
 .epq-stats dd { margin: 0; font-size: 22px; font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) { .epq-meter-bar > span { transition: none; } }
+
+.epq-reqs { border: 1px solid var(--epy-border); border-radius: var(--epy-radius); background: var(--epy-card); padding: 10px 12px; }
+.epq-reqs-title { font-weight: 700; font-size: 14px; }
+.epq-reqs ul { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.epq-reqs li { display: flex; gap: 8px; align-items: center; color: var(--epy-muted-text); }
+.epq-reqs li.is-met { color: var(--epy-text); }
+.epq-req-mark { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border: 2px solid var(--epy-border); border-radius: 50%; color: #ffffff; font-size: 12px; font-weight: 700; }
+.is-met > .epq-req-mark { border-color: var(--epq-ok); background: var(--epq-ok); }
+.epq-solution { margin-top: 10px; }
+.epq-solution summary { cursor: pointer; font-weight: 600; }
+.epq-solution p { margin: 6px 0; font-size: 14px; }
+.epq-solution pre { margin: 0; overflow-x: auto; border-radius: 6px; background: var(--epy-muted); padding: 8px 10px; font-family: var(--epy-font-mono); font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }

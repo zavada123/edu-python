@@ -1,7 +1,7 @@
 import { CheckCheck, Lightbulb, Maximize2, Minimize2, RotateCcw } from "lucide-react"
 import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react"
 import type { WorkerFactory } from "../core/session.ts"
-import { answerIsRight, checkProgram, type ProgramVerdict, verdictMessage } from "../quests/check.ts"
+import { answerIsRight, checkProgram, type ProgramVerdict, requirementsOf, verdictMessage } from "../quests/check.ts"
 import { allSteps, currentStep, emptyProgress, isStepDone, makeReport, markSolved, taskSteps } from "../quests/progress.ts"
 import { workerDriver } from "../quests/run.ts"
 import { topicLabel } from "../quests/curriculum.ts"
@@ -10,7 +10,7 @@ import { CodeText } from "./code-text.tsx"
 import { type FullScreen, useFullScreen } from "./full-screen.ts"
 import { Button, ButtonSizes, ButtonVariants, cn } from "./kit.tsx"
 import { PythonRunner } from "./python-runner.tsx"
-import { QuestRobot, TrialList } from "./quest-parts.tsx"
+import { AuthorSolution, QuestRobot, RequirementList, TrialList } from "./quest-parts.tsx"
 
 // Missions of Python tasks (`edu-python/quests`): the map of the mission, the story of the robot Біт, the task with
 // hints, and the compact runner. «Перевірити» runs the program on the trials of the step and shows each one with
@@ -34,7 +34,8 @@ const END = "end"
 type Check =
   | { readonly _tag: "Idle" }
   | { readonly _tag: "Checking" }
-  | { readonly _tag: "Done"; readonly verdict: ProgramVerdict }
+  /** `code`: the program that was checked. */
+  | { readonly _tag: "Done"; readonly verdict: ProgramVerdict; readonly code: string }
   | { readonly _tag: "WrongAnswer" }
 
 const idle: Check = { _tag: "Idle" }
@@ -221,7 +222,7 @@ export function PythonQuest(props: PythonQuestProps) {
     const checked = code.current
     setCheck({ _tag: "Checking" })
     const verdict = await checkProgram(drivers, step, checked)
-    setCheck({ _tag: "Done", verdict })
+    setCheck({ _tag: "Done", verdict, code: checked })
     if (verdict._tag === "Solved") solve(step, checked)
   }
 
@@ -248,6 +249,7 @@ export function PythonQuest(props: PythonQuestProps) {
 
   const clues = steps.flatMap((s) => (s.kind !== "lesson" && isStepDone(progress, s.id) ? [s.clue] : []))
   const verdict = check._tag === "Done" ? check.verdict : null
+  const passedNow = solved || (verdict?._tag === "Solved" && check._tag === "Done" && check.code === draft)
 
   return (
     <div ref={shell} className={cn("epy epq", screen.full && "epq--full")}>
@@ -273,6 +275,7 @@ export function PythonQuest(props: PythonQuestProps) {
                   <p><CodeText text={step.kind === "program" ? step.task : step.question} /></p>
                 </div>
               </div>
+              {step.kind === "program" && <RequirementList items={requirementsOf(step, draft, passedNow)} />}
               {step.kind === "program" && !solved && (
                 <Button variant={ButtonVariants.Primary} size={ButtonSizes.Md} disabled={check._tag === "Checking"} onClick={() => void runCheck()}>
                   <CheckCheck aria-hidden /> {check._tag === "Checking" ? "Перевіряю…" : "Перевірити"}
@@ -309,6 +312,7 @@ export function PythonQuest(props: PythonQuestProps) {
                 <div className="epq-clue" role="status">
                   <div className="epq-clue-head"><QuestRobot size={40} happy /><strong>Виконано!</strong></div>
                   <p><CodeText text={step.clue} /></p>
+                  {step.kind === "program" && <AuthorSolution code={step.solution} />}
                   <Button variant={ButtonVariants.Primary} size={ButtonSizes.Md} disabled={false} onClick={() => open(next?.id ?? END)}>
                     {next === undefined ? "До фіналу →" : "Далі →"}
                   </Button>
