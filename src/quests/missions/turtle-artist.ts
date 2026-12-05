@@ -175,6 +175,50 @@ const squares = program({
   clue: "Ілюмінатори в коридорі на місці."
 })
 
+const flags = program({
+  id: "pennants",
+  title: "Гірлянда прапорців",
+  story: [{ speaker: "robot", text: "На свято станції вішають гірлянду трикутних прапорців. Скільки їх буде — каже капітан." }],
+  task: "Програма читає ціле число `n` і малює `n` рівносторонніх трикутників зі стороною 50 в один ряд. Між трикутниками переходь з піднятим пером на 70 кроків.",
+  solution:
+    "import turtle\n\nn = int(input())\nturtle.speed(0)\nfor k in range(n):\n    for i in range(3):\n        turtle.forward(50)\n        turtle.left(120)\n    turtle.penup()\n    turtle.forward(70)\n    turtle.pendown()\n",
+  starter: "import turtle\n\nn = int(input())\n",
+  trials: [
+    drawing("3 прапорці", "3", [lines(50, 9)], "3 трикутники по 3 сторони — 9 сторін по 50. Зовнішній цикл повторюється `n` разів."),
+    drawing("6 прапорців", "6", [lines(50, 18)], "6 трикутників — 18 сторін. Кількість прапорців бери з `n`, а не пиши число в програмі.")
+  ],
+  mustUse: ["for", "penup", "pendown"],
+  hints: [
+    "Трикутник: `for i in range(3):`, `forward(50)` і `left(120)`.",
+    "Зовнішній цикл — `for k in range(n):`, а після трикутника перейди з піднятим пером на 70 кроків."
+  ],
+  clue: "Гірлянда прикрашає кают-компанію."
+})
+
+const tiles = program({
+  id: "tile-grid",
+  title: "Плитка на підлозі",
+  story: [
+    { speaker: "captain", text: "Підлогу лабораторії вкладаємо квадратною плиткою: `n` рядів по `n` плиток." },
+    { speaker: "robot", text: "Тут три цикли: ряди, плитки в ряду і сторони плитки. Перед кожною плиткою перейди на її місце з піднятим пером: `goto(x, y)`." }
+  ],
+  task: "Програма читає ціле число `n` і малює сітку `n` на `n` квадратів зі стороною 30. Лівий нижній кут плитки в ряду `r` і стовпці `c` — точка `(c * 40, r * 40)`.",
+  solution:
+    "import turtle\n\nn = int(input())\nturtle.speed(0)\nfor r in range(n):\n    for c in range(n):\n        turtle.penup()\n        turtle.goto(c * 40, r * 40)\n        turtle.pendown()\n        for i in range(4):\n            turtle.forward(30)\n            turtle.left(90)\n",
+  starter: "import turtle\n\nn = int(input())\nturtle.speed(0)\n",
+  trials: [
+    drawing("2 на 2", "2", [lines(30, 16)], "4 плитки по 4 сторони — 16 сторін по 30."),
+    drawing("3 на 3", "3", [lines(30, 36)], "9 плиток по 4 сторони — 36 сторін. Між плитками перо підняте, тож лінії не з'єднуються.")
+  ],
+  mustUse: ["for", "goto", "penup"],
+  hints: [
+    "Зовнішній цикл — ряди `for r in range(n):`, усередині — стовпці `for c in range(n):`.",
+    "Перед плиткою: `penup()`, `goto(c * 40, r * 40)`, `pendown()`.",
+    "Найглибший цикл малює квадрат: `for i in range(4):`, `forward(30)`, `left(90)`."
+  ],
+  clue: "Підлогу лабораторії вкладено."
+})
+
 export const turtleArtist: Mission = {
   id: "turtle-artist",
   title: "Черепашка-художник",
@@ -298,7 +342,9 @@ export const turtleArtist: Mission = {
           teaches: ["penup", "pendown"],
           example: "import turtle\n\nturtle.speed(0)\nfor k in range(3):\n    for i in range(3):\n        turtle.forward(60)\n        turtle.left(120)\n    turtle.penup()\n    turtle.forward(80)\n    turtle.pendown()\n"
         },
-        squares
+        squares,
+        flags,
+        tiles
       ]
     }
   ],
