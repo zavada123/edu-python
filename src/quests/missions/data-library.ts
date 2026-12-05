@@ -249,6 +249,176 @@ const dome = program({
   clue: "Плитку для оранжереї замовлено."
 })
 
+const averageMass = program({
+  id: "average-mass",
+  title: "Середня маса",
+  story: [{ speaker: "captain", text: "Для звіту потрібна середня маса ящика в рейсі." }],
+  task: "Програма читає один рядок мас ящиків через пробіл і виводить середню масу, округлену до однієї цифри після крапки.",
+  solution: READ_NUMBERS + "print(round(sum(nums) / len(nums), 1))\n",
+  starter: READ_NUMBERS,
+  trials: [
+    trial("Три ящики", "10 20 30", "20.0", "Сума 60, ящиків 3: 60 / 3 = 20.0.", [
+      { output: "60", why: "Це сума мас. Середнє — сума, поділена на кількість: `sum(nums) / len(nums)`." }
+    ]),
+    trial("Два ящики", "1 2", "1.5", "(1 + 2) / 2 = 1.5.", []),
+    trial("Сім ящиків", "4 8 15 16 23 42 5", "16.1", "Сума 113, ящиків 7: 113 / 7 ≈ 16.14, тобто 16.1.", [])
+  ],
+  mustUse: ["sum", "len", "round"],
+  hints: ["Середнє — це `sum(nums) / len(nums)`.", "Одна цифра після крапки: `round(x, 1)`."],
+  clue: "Середню масу записано у звіт."
+})
+
+const evenSlots = program({
+  id: "even-slots",
+  title: "Парні відсіки",
+  story: [{ speaker: "robot", text: "Ремонт сьогодні лише в парних відсіках. Збери їхні номери одним рядком у квадратних дужках." }],
+  task: "Програма читає рядок номерів відсіків через пробіл і виводить список лише парних номерів, у тому самому порядку.",
+  solution: READ_NUMBERS + "print([x for x in nums if x % 2 == 0])\n",
+  starter: READ_NUMBERS,
+  trials: [
+    trial("Змішані", "3 8 5 12 7 2", "[8, 12, 2]", "Парні номери — 8, 12 і 2: остача від ділення на 2 дорівнює 0.", [
+      { output: "[3, 5, 7]", why: "Це непарні номери. Парне число ділиться на 2 без остачі: `x % 2 == 0`." }
+    ]),
+    trial("Без парних", "1 3 5", "[]", "Парних немає, тож список порожній.", []),
+    trial("Усі парні", "10 20", "[10, 20]", "Обидва номери парні.", [])
+  ],
+  mustUse: ["for"],
+  hints: ["Парне число: `x % 2 == 0`.", "Список з умовою: `[x for x in nums if x % 2 == 0]`."],
+  clue: "Ремонтна бригада знає свої відсіки."
+})
+
+const unload = program({
+  id: "unload",
+  title: "Розвантаження",
+  story: [{ speaker: "robot", text: "Ящики стоять стосом. Кран знімає лише верхній — останній у списку. `nums.pop()` прибирає останній елемент і дає його." }],
+  task: "Програма читає рядок мас ящиків через пробіл. Виведи масу ящика, який зніме кран (останнього), а в другому рядку — список ящиків, що лишилися.",
+  solution: READ_NUMBERS + "print(nums.pop())\nprint(nums)\n",
+  starter: READ_NUMBERS,
+  trials: [
+    trial("Три ящики", "5 8 3", "3\n[5, 8]", "Останній ящик — 3. Лишилися `[5, 8]`.", [
+      { output: "3\n[5, 8, 3]", why: "Ящик треба прибрати зі списку. `nums.pop()` і прибирає його, і повертає." }
+    ]),
+    trial("Один ящик", "7", "7\n[]", "Після єдиного ящика список порожній.", [])
+  ],
+  mustUse: ["pop"],
+  hints: ["`x = nums.pop()` прибирає останній елемент і записує його в `x`.", "Спершу виведи `nums.pop()`, потім `nums`."],
+  clue: "Вантаж розвантажено."
+})
+
+const broken = program({
+  id: "broken-sensor",
+  title: "Зламаний датчик",
+  story: [{ speaker: "captain", text: "Один датчик зламався й показує неправду. Прибери його показ зі списку." }],
+  task: "Програма читає два рядки: покази датчиків через пробіл і показ зламаного датчика (він точно є в списку). Прибери перший такий показ і виведи список.",
+  solution: READ_NUMBERS + "bad = int(input())\nnums.remove(bad)\nprint(nums)\n",
+  starter: READ_NUMBERS + "bad = int(input())\n",
+  trials: [
+    trial("Посередині", "12 99 14\n99", "[12, 14]", "Показ 99 прибрано.", []),
+    trial("Двічі", "5 0 7 0\n0", "[5, 7, 0]", "`remove` прибирає лише перший нуль, другий лишається.", [
+      { output: "[5, 7]", why: "Треба прибрати лише перший такий показ. `nums.remove(bad)` так і робить." }
+    ])
+  ],
+  mustUse: ["remove"],
+  hints: ["`nums.remove(x)` прибирає перший елемент, що дорівнює `x`.", "Не забудь перетворити показ на число: `int(input())`."],
+  clue: "Зламаний датчик більше не плутає дані."
+})
+
+const spread = program({
+  id: "temp-spread",
+  title: "Розмах температур",
+  story: [{ speaker: "robot", text: "Розмах — різниця між найвищою і найнижчою температурою за добу. Великий розмах шкодить рослинам оранжереї." }],
+  task: "Програма читає рядок температур за добу через пробіл і виводить розмах: найбільшу мінус найменшу.",
+  solution: READ_NUMBERS + "print(max(nums) - min(nums))\n",
+  starter: READ_NUMBERS,
+  trials: [
+    trial("Тепла доба", "18 25 21 19", "7", "25 − 18 = 7.", [
+      { output: "-7", why: "Від найбільшої віднімай найменшу: `max(nums) - min(nums)`." }
+    ]),
+    trial("Мороз", "-5 -12 0 3", "15", "3 − (−12) = 15.", []),
+    trial("Без змін", "20 20", "0", "Температура не змінювалася: розмах 0.", [])
+  ],
+  mustUse: ["max", "min"],
+  hints: ["`max(nums)` і `min(nums)` дають найбільше й найменше.", "Розмах — їхня різниця."],
+  clue: "Розмах температур під контролем."
+})
+
+const sortArchive = program({
+  id: "sort-archive",
+  title: "Впорядкуй архів",
+  story: [{ speaker: "robot", text: "Архіваріус просить упорядкувати сам список, а не робити новий: `nums.sort()` упорядковує, а `nums.reverse()` перевертає." }],
+  task: "Програма читає рядок номерів справ через пробіл, упорядковує список від більшого до меншого методами `sort` і `reverse` і виводить його.",
+  solution: READ_NUMBERS + "nums.sort()\nnums.reverse()\nprint(nums)\n",
+  starter: READ_NUMBERS,
+  trials: [
+    trial("Чотири справи", "40 10 30 20", "[40, 30, 20, 10]", "Від більшого до меншого: 40, 30, 20, 10.", [
+      { output: "[10, 20, 30, 40]", why: "Це від меншого до більшого. Після `sort()` переверни список: `nums.reverse()`." },
+      { output: "[20, 30, 10, 40]", why: "`reverse()` лише перевертає. Спочатку впорядкуй: `nums.sort()`." }
+    ]),
+    trial("Одна справа", "5", "[5]", "Одна справа вже впорядкована.", [])
+  ],
+  mustUse: ["sort", "reverse"],
+  hints: ["`nums.sort()` упорядковує від меншого до більшого.", "Потім `nums.reverse()`, а тоді `print(nums)`."],
+  clue: "Справи архіву впорядковано."
+})
+
+const pyFiles = program({
+  id: "py-files",
+  title: "Програми в архіві",
+  story: [{ speaker: "robot", text: "В архіві багато файлів. Програми Python закінчуються на `.py`, але хтось писав і `.PY` великими." }],
+  task: "Програма читає назви файлів через пробіл і виводить, по одній у рядку, лише ті, що закінчуються на `.py` (великі чи малі літери — неважливо).",
+  solution: "for name in input().split():\n    if name.lower().endswith(\".py\"):\n        print(name)\n",
+  starter: "names = input().split()\n",
+  trials: [
+    trial("Змішані", "гра.py фото.png ЗВІТ.PY нотатки.txt", "гра.py\nЗВІТ.PY", "`гра.py` і `ЗВІТ.PY` — програми. Назву виводь такою, як вона є.", [
+      { output: "гра.py", why: "`ЗВІТ.PY` теж програма. Перевіряй назву малими літерами: `name.lower().endswith(\".py\")`." },
+      { output: "гра.py\nзвіт.py", why: "Назву треба вивести такою, як вона є. `lower()` потрібен лише для перевірки." }
+    ]),
+    trial("Без програм", "a.txt b.png", "", "Програм немає, тож програма нічого не виводить.", []),
+    trial("Схожа назва", "py.txt main.py", "main.py", "`py.txt` не закінчується на `.py`.", [])
+  ],
+  mustUse: ["lower", "endswith"],
+  hints: ["`s.endswith(\".py\")` — `True`, якщо рядок закінчується на `.py`.", "Щоб `.PY` теж підійшло, перевіряй `name.lower().endswith(\".py\")`."],
+  clue: "Програми архіву знайдено."
+})
+
+const findWord = program({
+  id: "find-word",
+  title: "Пошук у записі",
+  story: [{ speaker: "captain", text: "Знайди, з якого місця в записі журналу починається потрібне слово." }],
+  task: "Програма читає два рядки: запис журналу і слово. Виведи номер символу (від 0), з якого слово починається вперше, або `-1`, якщо слова немає.",
+  solution: "s = input()\nword = input()\nprint(s.find(word))\n",
+  starter: "s = input()\nword = input()\n",
+  trials: [
+    trial("Є слово", "сигнал з орбіти\nорбіти", "9", "`орбіти` починається з символу номер 9 (пробіли теж рахуються).", []),
+    trial("На початку", "мрія на зв'язку\nмрія", "0", "Слово стоїть на самому початку: номер 0.", []),
+    trial("Немає", "усе спокійно\nтривога", "-1", "Слова немає, тож `find` дає `-1`.", [])
+  ],
+  mustUse: ["find"],
+  hints: ["`s.find(word)` дає номер першого входження або `-1`."],
+  clue: "Потрібний запис журналу знайдено."
+})
+
+const commands = program({
+  id: "chat-commands",
+  title: "Команди в чаті",
+  story: [{ speaker: "robot", text: "У чаті станції команди починаються зі скісної риски: `/старт`. Усе інше — звичайні повідомлення." }],
+  task: "Програма читає рядок. Якщо він починається з `/`, виведи `Команда:` і назву команди без риски через пробіл. Інакше виведи `Повідомлення`.",
+  solution: "s = input()\nif s.startswith(\"/\"):\n    print(\"Команда:\", s[1:])\nelse:\n    print(\"Повідомлення\")\n",
+  starter: "s = input()\n",
+  trials: [
+    trial("Команда", "/старт", "Команда: старт", "Рядок починається з `/`, а назва без риски — `s[1:]`.", [
+      { output: "Команда: /старт", why: "Назву виводь без риски: зріз `s[1:]` починається з другого символу." }
+    ]),
+    trial("Повідомлення", "привіт, Земле", "Повідомлення", "Риски на початку немає.", []),
+    trial("Риска всередині", "так/ні", "Повідомлення", "Риска не на початку, тож це повідомлення.", [
+      { output: "Команда: ак/ні", why: "Команда — лише коли `/` стоїть першим: `s.startswith(\"/\")`." }
+    ])
+  ],
+  mustUse: ["startswith"],
+  hints: ["`s.startswith(\"/\")` перевіряє початок рядка.", "Рядок без першого символу — зріз `s[1:]`."],
+  clue: "Бот розрізняє команди й повідомлення."
+})
+
 export const dataLibrary: Mission = {
   id: "data-library",
   title: "Бібліотека даних",
@@ -285,6 +455,7 @@ export const dataLibrary: Mission = {
         },
         cargo,
         signals,
+        averageMass,
         {
           kind: "lesson",
           id: "comprehension-lesson",
@@ -302,7 +473,8 @@ export const dataLibrary: Mission = {
           teaches: ["<comprehension>"],
           example: "nums = [3, -1, 4, -5]\nprint([x * 10 for x in nums])\nprint([x for x in nums if x > 0])\n"
         },
-        squares
+        squares,
+        evenSlots
       ]
     },
     {
@@ -332,7 +504,10 @@ export const dataLibrary: Mission = {
           example: "nums = [7, 3, 9, 1, 5]\nprint(max(nums), min(nums))\nprint(nums.index(9))\nprint(nums[1:3])\nnums.remove(3)\nprint(nums.pop())\nprint(nums)\n"
         },
         record,
+        spread,
         queue,
+        unload,
+        broken,
         {
           kind: "lesson",
           id: "sort-lesson",
@@ -351,7 +526,8 @@ export const dataLibrary: Mission = {
           teaches: ["sorted", "reverse", ".sort", ".reverse", "True", "False"],
           example: "nums = [40, 10, 30, 20]\nprint(sorted(nums))\nprint(sorted(nums, reverse=True))\nnums.sort()\nnums.reverse()\nprint(nums)\n"
         },
-        leaderboard
+        leaderboard,
+        sortArchive
       ]
     },
     {
@@ -385,7 +561,10 @@ export const dataLibrary: Mission = {
         },
         accessCode,
         cipher,
-        callsigns
+        callsigns,
+        pyFiles,
+        findWord,
+        commands
       ]
     },
     {

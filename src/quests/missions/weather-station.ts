@@ -135,6 +135,48 @@ const diary = program({
   clue: "Щоденник погоди підраховано."
 })
 
+const RAIN = 'rain = {"понеділок": 4, "вівторок": 0, "середа": 12, "четвер": 3, "пʼятниця": 0}\n'
+
+const SHIFTS = 'shifts = {"Тарас": 3, "Оксана": 5, "Марко": 2, "Дана": 4}\n'
+
+const report = program({
+  id: "shift-report",
+  title: "Чергування на метеостанції",
+  story: [{ speaker: "captain", text: "Біля метеостанції чергують по черзі. Я хочу бачити, хто скільки разів чергував, за абеткою." }],
+  task: "У програмі є словник `shifts`: ім'я і скільки разів людина чергувала. Виведи кожного в окремому рядку у вигляді `ім'я: число`, імена за абеткою (`sorted`).",
+  solution: SHIFTS + "for name, count in sorted(shifts.items()):\n    print(f\"{name}: {count}\")\n",
+  starter: SHIFTS,
+  trials: [
+    trial("Звіт", "", "Дана: 4\nМарко: 2\nОксана: 5\nТарас: 3", "Імена за абеткою: Дана, Марко, Оксана, Тарас.", [
+      { output: "Дана\nМарко\nОксана\nТарас", why: "Виведи й ім'я, і число: `f\"{name}: {count}\"`." }
+    ])
+  ],
+  mustUse: ["items", "sorted"],
+  hints: [
+    "`shifts.items()` дає пари: ім'я і число. У циклі бери обидва: `for name, count in ...:`.",
+    "Щоб за абеткою: `sorted(shifts.items())`.",
+    "Рядок звіту: `print(f\"{name}: {count}\")`."
+  ],
+  clue: "Графік чергувань перед капітаном."
+})
+
+const rainWeek = program({
+  id: "rain-week",
+  title: "Опади за тиждень",
+  story: [{ speaker: "robot", text: "Дощомір записує міліметри опадів за кожен день у словник `rain`. Ключі — дні, значення — міліметри." }],
+  task: "У програмі є словник `rain`. Виведи два рядки: скільки міліметрів випало за всі дні (`sum` значень) і скільки днів були без дощу (значення 0).",
+  solution: RAIN + "print(sum(rain.values()))\ndry = 0\nfor mm in rain.values():\n    if mm == 0:\n        dry = dry + 1\nprint(dry)\n",
+  starter: RAIN,
+  trials: [
+    trial("Робочий тиждень", "", "19\n2", "4 + 0 + 12 + 3 + 0 = 19 мм, а без дощу були вівторок і п'ятниця.", [
+      { output: "19", why: "Потрібен ще другий рядок: скільки значень дорівнюють 0." }
+    ])
+  ],
+  mustUse: ["values", "sum"],
+  hints: ["`rain.values()` — лише значення словника. `sum(rain.values())` їх додає.", "Перебери значення в циклі й порахуй нулі."],
+  clue: "Опади тижня підраховано."
+})
+
 const hottest = program({
   id: "hottest-day",
   title: "Найтепліший день",
@@ -301,7 +343,9 @@ export const weatherStation: Mission = {
             "station = {\"місто\": \"Київ\", \"температура\": -3, \"вітер\": 6}\nprint(station[\"місто\"])\nstation[\"вологість\"] = 81\nprint(len(station), \"вітер\" in station, \"сніг\" in station)\nprint(station.get(\"сніг\", 0))\nfor key, value in station.items():\n    print(key, value)\nprint(sorted(station.keys()))\n"
         },
         sensor,
-        diary
+        report,
+        diary,
+        rainWeek
       ]
     },
     {
