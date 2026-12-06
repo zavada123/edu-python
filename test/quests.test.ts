@@ -310,7 +310,7 @@ describe("checks", () => {
     expect(empty.map((r) => r.met)).toEqual([false, false, false])
     expect(typed.map((r) => r.met)).toEqual([true, true, false])
     expect(requirementsOf(step, step.solution, true).every((r) => r.met)).toBe(true)
-    expect(typed.at(-1)?.text).toBe("Програма проходить усі випробування (3)")
+    expect(typed.at(-1)?.text).toBe(`Програма проходить усі випробування (${step.trials.length})`)
   })
 
   test("answers ignore case, ґ and the last full stop", () => {
