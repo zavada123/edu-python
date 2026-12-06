@@ -423,3 +423,39 @@ describe("drawing geometry regressions", () => {
     expect(verdict._tag).toBe("Failed")
   })
 })
+
+// Additional geometric constraints from the existing task statements.
+describe("drawing layout regressions", () => {
+  test.each([
+  [
+    "hexagon",
+    "import turtle\nfor i in range(6):\n    turtle.forward(80)\n    turtle.left(180)\n"
+  ],
+  [
+    "star",
+    "import turtle\nfor i in range(5):\n    turtle.forward(150)\n    turtle.left(72)\n"
+  ],
+  [
+    "squares",
+    "import turtle\nfor k in range(5):\n    for i in range(4):\n        turtle.forward(40)\n        turtle.left(90)\n    turtle.penup()\n    turtle.forward(80)\n    turtle.pendown()\n"
+  ],
+  [
+    "pennants",
+    "import turtle\nn = int(input())\nfor k in range(n):\n    for i in range(3):\n        turtle.forward(50)\n        turtle.left(120)\n    turtle.penup()\n    turtle.forward(100)\n    turtle.pendown()\n"
+  ],
+  [
+    "tile-grid",
+    "import turtle\nn = int(input())\nfor r in range(n):\n    for c in range(n):\n        turtle.penup()\n        turtle.goto(c * 50, r * 50)\n        turtle.pendown()\n        for i in range(4):\n            turtle.forward(30)\n            turtle.left(90)\n"
+  ]
+] as const)("%s rejects incorrect shape or spacing", async (id, code) => {
+    const step = programs.find((s) => s.id === id)
+    if (step === undefined) throw new Error(`no ${id} step`)
+    expect((await checkProgram(drivers, step, code))._tag).toBe("Failed")
+  })
+  test("a translated clockwise square is valid", async () => {
+    const step = programs.find((s) => s.id === "square")
+    if (step === undefined) throw new Error("no square step")
+    const code = "import turtle\nturtle.penup()\nturtle.goto(20, 30)\nturtle.pendown()\nfor i in range(4):\n    turtle.forward(100)\n    turtle.right(90)\n"
+    expect((await checkProgram(drivers, step, code))._tag).toBe("Solved")
+  })
+})
