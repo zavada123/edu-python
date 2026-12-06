@@ -459,3 +459,52 @@ describe("drawing layout regressions", () => {
     expect((await checkProgram(drivers, step, code))._tag).toBe("Solved")
   })
 })
+
+// Check the geometry that the task asks for, not just the number of Canvas items.
+describe("Canvas geometry regressions", () => {
+  test.each([
+  [
+    "cover",
+    "create_oval(260, 30, 320, 90",
+    "create_oval(260, 30, 350, 90"
+  ],
+  [
+    "cover",
+    "create_polygon(100, 200, 220, 200, 160, 130",
+    "create_polygon(100, 250, 220, 250, 160, 330"
+  ],
+  [
+    "forest",
+    "y - 100",
+    "y - 50"
+  ],
+  [
+    "forest",
+    "x + a // 2",
+    "x"
+  ],
+  [
+    "game-board",
+    "i * 100",
+    "i * 80"
+  ],
+  [
+    "game-board",
+    "i * 100, 0, i * 100, 300",
+    "i * 100, 0, i * 100, 200"
+  ]
+] as const)("rejects incorrect %s geometry: %s", async (id, before, after) => {
+    const step = programs.find((s) => s.id === id)
+    if (step === undefined) throw new Error(`no ${id} step`)
+    const code = step.solution.replaceAll(before, after)
+    expect(code).not.toBe(step.solution)
+    expect((await checkProgram(drivers, step, code))._tag).toBe("Failed")
+  })
+  test("accepts reversed board lines", async () => {
+    const step = programs.find((s) => s.id === "game-board")
+    if (step === undefined) throw new Error("no game-board step")
+    const code = step.solution.replace("i * 100, 0, i * 100, 300", "i * 100, 300, i * 100, 0")
+      .replace("0, i * 100, 300, i * 100", "300, i * 100, 0, i * 100")
+    expect((await checkProgram(drivers, step, code))._tag).toBe("Solved")
+  })
+})
