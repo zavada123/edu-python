@@ -119,9 +119,32 @@ export interface WindowTrial {
     readonly why: string;
 }
 /** What the drawing of the turtle must have after the program ends. */
-export type DrawingCheck = 
+export type DrawingCheck = {
+    readonly _tag: "RegularPolygon";
+    readonly length: number;
+    readonly count: number;
+    readonly angle: number;
+} | {
+    readonly _tag: "DistinctDots";
+    readonly count: number;
+} | {
+    readonly _tag: "FilledCircle";
+    readonly color: string;
+    readonly radius: number;
+} | {
+    readonly _tag: "Flag";
+    readonly width: number;
+    readonly height: number;
+} | {
+    readonly _tag: "PolygonGroup";
+    readonly count: number;
+    readonly sides: number;
+    readonly length: number;
+    readonly spacing: number;
+    readonly columns: number;
+}
 /** Exactly `count` straight lines of this length (±1 pixel), drawn with the pen down. Lines of other lengths do not count. */
-{
+ | {
     readonly _tag: "Lines";
     readonly length: number;
     readonly count: number;
