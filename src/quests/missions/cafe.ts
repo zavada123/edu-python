@@ -129,8 +129,8 @@ const size = program({
   ],
   mustUse: ["Radiobutton", "IntVar"],
   hints: [
-    "Перемикач: `Radiobutton(root, text=\"Мала\", variable=size, value=100).pack()`. У всіх трьох — та сама `size`.",
-    "Початковий вибір: `size.set(100)`.",
+    "Усі три розміри є варіантами одного вибору. Подумай, як спільна змінна може зберігати ціну вибраного розміру.",
+    "Для кожного Radiobutton задай ту саму змінну size та відповідне value. Початкове значення задай через `size.set(100)`.",
     "У функції кнопки: `price[\"text\"] = f\"Ціна: {size.get()} грн\"`."
   ],
   clue: "Кафе приймає замовлення на піцу."
@@ -152,7 +152,7 @@ const toppings = program({
   ],
   mustUse: ["Checkbutton", "IntVar"],
   hints: [
-    "Прапорець: `Checkbutton(root, text=\"Сир\", variable=cheese).pack()`. Для грибів — своя змінна `mushrooms = IntVar()`.",
+    "Начинки можна вибирати незалежно. Для кожного прапорця потрібна окрема змінна стану.",
     "У функції почни з `price = 100`, а тоді: `if cheese.get() == 1: price = price + 20`.",
     "Так само для грибів, і в кінці — `total[\"text\"] = f\"Разом: {price} грн\"`."
   ],
@@ -176,7 +176,7 @@ const delivery = program({
   ],
   mustUse: ["Checkbutton", "BooleanVar"],
   hints: [
-    "Змінна прапорця: `delivery = BooleanVar()`, а прапорець — `Checkbutton(root, text=\"Доставка\", variable=delivery).pack()`.",
+    "Доставка платна лише за одночасного виконання двох умов. Визнач ці умови.",
     "У функції: `price = int(amount.get())`.",
     "Умова: `if delivery.get() and price < 300:` — тоді додай 50."
   ],
@@ -199,7 +199,7 @@ const piggy = program({
   ],
   mustUse: ["for"],
   hints: [
-    "У функції кнопки: `n = int(days.get())` і `money = 0`.",
+    "Подумай, як номер дня пов’язаний із сумою, яку кухар відкладає цього дня. Початкова загальна сума дорівнює нулю.",
     "`for day in range(1, n + 1):` — дні від 1 до `n`. Кожного дня: `money = money + 5 * day`.",
     "Після циклу покажи `money` у написі."
   ],
@@ -223,7 +223,7 @@ const rocket = program({
   ],
   mustUse: ["while"],
   hints: [
-    "Почни з `height = 0` і `second = 0`.",
+    "Які два значення потрібно оновлювати щосекунди? Визнач, коли потрібно завершити повторення.",
     "`while height < target:` — у тілі збільш `second` на 1 і додай до висоти `10 * second`.",
     "Після циклу покажи `second` у написі."
   ],
@@ -272,7 +272,7 @@ export const cafe: Mission = {
           explain: [
             "`Checkbutton(root, text=\"Сир\", variable=cheese)` — прапорець. Коли галочку ставлять, `cheese` стає 1, коли знімають — 0.",
             "У кожного прапорця своя змінна: так програма знає, що саме вибрано.",
-            "`BooleanVar()` — змінна для «так» або «ні». З нею `delivery.get()` дає `True` чи `False`, і її можна одразу писати в `if`."
+            "`BooleanVar()` — змінна вікна для логічних значень. З нею `delivery.get()` дає `True` чи `False`, і її можна одразу писати в `if`."
           ],
           syntax: "v = IntVar()\nCheckbutton(root, text=\"…\", variable=v).pack()\nif v.get() == 1:\n    …",
           notes: [
@@ -302,7 +302,7 @@ export const cafe: Mission = {
           explain: [
             "Функція кнопки бере дані з поля, рахує в циклі й показує результат у написі.",
             "`range(1, n + 1)` дає числа від 1 до `n`: другий аргумент у `range` не входить.",
-            "Якщо невідомо, скільки буде повторів, бери `while` з умовою."
+            "Якщо кількість повторень залежить від поточного стану, використовуй while: цикл триває, поки умова істинна."
           ],
           syntax: "def count():\n    n = int(field.get())\n    for i in range(1, n + 1):\n        …\n    label[\"text\"] = …",
           notes: [
