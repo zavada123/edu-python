@@ -109,6 +109,15 @@ export type WindowCheck =
     readonly shape: string;
     readonly fill: string;
     readonly count: number;
+}
+/** A visible Canvas meets the drawing geometry of the task. */
+ | {
+    readonly _tag: "CanvasHouse";
+} | {
+    readonly _tag: "CanvasTrees";
+    readonly count: number;
+} | {
+    readonly _tag: "CanvasBoard";
 };
 /** A window trial: the trainer runs the program, makes the actions in its window and checks the window. */
 export interface WindowTrial {
