@@ -81,12 +81,12 @@ def calculate(expression):
             if number == "" and ch in "+-":
                 number = ch
             else:
-                numbers.append(float(number))
-                operators.append(ch)
+                numbers = numbers + [float(number)]
+                operators = operators + [ch]
                 number = ""
         else:
             raise ValueError()
-    numbers.append(float(number))
+    numbers = numbers + [float(number)]
 
     # First multiply and divide, from left to right.
     terms = [numbers[0]]
@@ -99,8 +99,8 @@ def calculate(expression):
         elif op == "/":
             terms[-1] = terms[-1] / value
         else:
-            signs.append(op)
-            terms.append(value)
+            signs = signs + [op]
+            terms = terms + [value]
 
     # Then add and subtract, from left to right.
     result = terms[0]
@@ -235,6 +235,7 @@ export const calculatorPro: Mission = {
             "`.grid(row=1, column=2)` ставить елемент у рядок 1 і стовпець 2 сітки. `columnspan=4` розтягує його на 4 стовпці.",
             "`display.insert(END, \"7\")` дописує текст у кінець поля, а `display.delete(0, END)` очищає поле.",
             "`lambda k=key: press(k)` — коротка функція без назви. Так кожна кнопка циклу викликає `press` зі своєю цифрою.",
+            "Щоб додати число до списку, можна використати `numbers = numbers + [число]`: це створює список із новим елементом у кінці.",
             "`raise ValueError()` повідомляє про неправильний вираз; `except` обробляє цю помилку.",
             "Текст із поля введення не можна виконувати як Python-код. Розділи арифметичний вираз на числа та знаки дій, перевір символи, а потім обчисли множення й ділення перед додаванням і відніманням.",
             "`[\"789/\", \"456*\"]` — список: кілька значень в одних квадратних дужках. `rows[0]` — перше значення, а `rows[0][1]` — другий символ першого рядка. `str(5)` перетворює число на текст `\"5\"`."
