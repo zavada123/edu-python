@@ -256,6 +256,88 @@ const grow = program({
   clue: "Гра вміє розгортатися на великий екран."
 })
 
+const medal = program({
+  id: "medal",
+  title: "Медалі турніру",
+  story: [{ speaker: "captain", text: "На турнірі гри медалі дають за перші три місця. Усі інші отримують грамоту учасника." }],
+  task: "Програма читає ціле число — місце гравця. Виведи `Золото` за 1 місце, `Срібло` за 2, `Бронза` за 3, а для інших місць — `Грамота`.",
+  solution: "place = int(input())\nif place == 1:\n    print(\"Золото\")\nelif place == 2:\n    print(\"Срібло\")\nelif place == 3:\n    print(\"Бронза\")\nelse:\n    print(\"Грамота\")\n",
+  starter: "place = int(input(\"Місце: \"))\n",
+  trials: [
+    trial("Перше місце", "1", "Золото", "За 1 місце — `Золото`.", []),
+    trial("Друге місце", "2", "Срібло", "За 2 місце — `Срібло`.", []),
+    trial("Третє місце", "3", "Бронза", "За 3 місце — `Бронза`.", []),
+    trial("Сьоме місце", "7", "Грамота", "Місце 7 без медалі: `Грамота`.", [
+      { output: "Бронза\nГрамота", why: "Програма вивела два рядки. Пиши умови через `elif`, а останню гілку — `else`." }
+    ])
+  ],
+  mustUse: ["elif"],
+  hints: ["Перевірка рівності — `==`: `if place == 1:`.", "Далі `elif place == 2:` і `elif place == 3:`.", "Усі інші місця — `else:`."],
+  clue: "Медалі турніру роздано."
+})
+
+const health = program({
+  id: "health",
+  title: "Смужка здоров'я",
+  story: [{ speaker: "robot", text: "Над героєм гри видно стан здоров'я. Від 80 очок — `Повне`, від 30 — `Поранений`, від 1 — `Критичний`, а 0 — `Гра закінчена`." }],
+  task: "Програма читає очки здоров'я (ціле число від 0 до 100) і виводить стан: `Повне` (80 і більше), `Поранений` (30 і більше), `Критичний` (1 і більше) або `Гра закінчена` (0).",
+  solution: "hp = int(input())\nif hp >= 80:\n    print(\"Повне\")\nelif hp >= 30:\n    print(\"Поранений\")\nelif hp >= 1:\n    print(\"Критичний\")\nelse:\n    print(\"Гра закінчена\")\n",
+  starter: "hp = int(input(\"Здоров'я: \"))\n",
+  trials: [
+    trial("100 очок", "100", "Повне", "100 — це більше за 80.", []),
+    trial("Рівно 80", "80", "Повне", "80 уже `Повне`: умова `hp >= 80`.", [
+      { output: "Поранений", why: "80 очок — це вже `Повне`. Використай `>=`, а не `>`." }
+    ]),
+    trial("45 очок", "45", "Поранений", "45 менше за 80, але не менше за 30.", []),
+    trial("5 очок", "5", "Критичний", "5 менше за 30, але більше за 0.", []),
+    trial("0 очок", "0", "Гра закінчена", "Коли здоров'я 0, гра закінчена.", [])
+  ],
+  mustUse: ["elif"],
+  hints: ["Перевіряй від найбільшого: спершу `if hp >= 80:`.", "Далі `elif hp >= 30:` і `elif hp >= 1:`, а решта — `else:`."],
+  clue: "Герой бачить своє здоров'я."
+})
+
+const points = program({
+  id: "level-points",
+  title: "Очки за рівень",
+  story: [{ speaker: "captain", text: "За кожного переможеного монстра гра дає 10 очок, а за кожну зірку — 50. Зроби функцію, яка рахує очки за рівень." }],
+  task: "Напиши функцію `points(monsters, stars)`, яка повертає очки: 10 за монстра і 50 за зірку. Програма читає два цілі числа й виводить `points(...)`.",
+  solution: "def points(monsters, stars):\n    return monsters * 10 + stars * 50\n\nm = int(input())\ns = int(input())\nprint(points(m, s))\n",
+  starter: "def points(monsters, stars):\n",
+  trials: [
+    trial("3 монстри, 2 зірки", "3\n2", "130", "3 · 10 + 2 · 50 = 130.", [
+      { output: "None", why: "Функція нічого не повернула. Допиши `return monsters * 10 + stars * 50`." }
+    ]),
+    trial("Без зірок", "7\n0", "70", "7 · 10 = 70.", []),
+    trial("Лише зірки", "0\n3", "150", "3 · 50 = 150.", [])
+  ],
+  mustUse: ["def", "return"],
+  hints: ["Усередині функції: `return monsters * 10 + stars * 50`.", "Виклик: `print(points(m, s))`."],
+  clue: "Гра рахує очки за рівень."
+})
+
+const best = program({
+  id: "best-score",
+  title: "Кращий результат",
+  story: [{ speaker: "robot", text: "Гра зберігає лише кращий результат. Напиши функцію, яка з двох чисел повертає більше. Без `max` — сам через `if`." }],
+  task: "Напиши функцію `best(a, b)`, яка повертає більше з двох чисел (або будь-яке, коли вони рівні). Програма читає три цілі числа: результати трьох спроб, і виводить кращий, викликаючи `best` двічі.",
+  solution: "def best(a, b):\n    if a > b:\n        return a\n    return b\n\nx = int(input())\ny = int(input())\nz = int(input())\nprint(best(best(x, y), z))\n",
+  starter: "def best(a, b):\n",
+  trials: [
+    trial("Кращий посередині", "40\n95\n60", "95", "З 40, 95 і 60 кращий — 95.", []),
+    trial("Кращий в кінці", "10\n20\n30", "30", "Кращий — останній, 30.", [
+      { output: "20", why: "Програма порівняла лише дві перші спроби. Результат `best(x, y)` порівняй ще з `z`." }
+    ]),
+    trial("Рівні", "50\n50\n50", "50", "Усі однакові — кращий 50.", [])
+  ],
+  mustUse: ["def", "return"],
+  hints: [
+    "У функції: `if a > b:` — `return a`, інакше `return b`.",
+    "Функція може отримати результат іншої функції: `best(best(x, y), z)`."
+  ],
+  clue: "Кращий результат збережено."
+})
+
 const COVER = `from tkinter import *
 
 root = Tk()
@@ -326,6 +408,38 @@ const forest = program({
   clue: "Рівень гри має свій ліс."
 })
 
+const BOARD = `from tkinter import *
+
+root = Tk()
+root.title("Ігрове поле")
+c = Canvas(root, width=300, height=300, bg="white")
+c.pack()
+for i in range(1, 3):
+    c.create_line(i * 100, 0, i * 100, 300)
+    c.create_line(0, i * 100, 300, i * 100)
+root.mainloop()
+`
+
+const board = program({
+  id: "game-board",
+  title: "Поле для хрестиків-нуликів",
+  story: [{ speaker: "captain", text: "Для нової гри треба поле 3 на 3: дві вертикальні й дві горизонтальні лінії на полотні 300 на 300." }],
+  task: "Створи полотно 300 на 300 і намалюй на ньому `create_line` дві вертикальні лінії (x = 100 і x = 200) і дві горизонтальні (y = 100 і y = 200). Використай цикл `for`.",
+  solution: BOARD,
+  starter: "from tkinter import *\n\nroot = Tk()\nroot.title(\"Ігрове поле\")\nc = Canvas(root, width=300, height=300, bg=\"white\")\nc.pack()\n\nroot.mainloop()\n",
+  trials: [
+    windowTrial("Поле", [], [{ _tag: "Draws", shape: "line", fill: "", count: 4 }],
+      "На полотні мають бути щонайменше чотири лінії. Лінію задають двома точками: `c.create_line(x1, y1, x2, y2)`.")
+  ],
+  mustUse: ["for", "create_line"],
+  hints: [
+    "Вертикальна лінія: `c.create_line(100, 0, 100, 300)`.",
+    "У циклі `for i in range(1, 3):` число `i * 100` дає 100 і 200.",
+    "У тому самому циклі намалюй і горизонтальну: `c.create_line(0, i * 100, 300, i * 100)`."
+  ],
+  clue: "Поле для гри накреслено."
+})
+
 export const gameStudio: Mission = {
   id: "game-studio",
   title: "Ігрова студія",
@@ -387,7 +501,9 @@ export const gameStudio: Mission = {
           example: "t = int(input(\"Температура: \"))\nif t < 0:\n    print(\"Мороз\")\nelif t < 15:\n    print(\"Прохолодно\")\nelse:\n    print(\"Тепло\")\n",
           teaches: ["elif"]
         },
-        rank
+        rank,
+        medal,
+        health
       ]
     },
     {
@@ -416,7 +532,9 @@ export const gameStudio: Mission = {
           teaches: ["def", "return"]
         },
         areas,
-        discount
+        discount,
+        points,
+        best
       ]
     },
     {
@@ -508,6 +626,7 @@ export const gameStudio: Mission = {
           teaches: ["Canvas", ".pack", "create_rectangle", "create_oval", "create_polygon", "create_line"]
         },
         cover,
+        board,
         forest
       ]
     }
