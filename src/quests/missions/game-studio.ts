@@ -364,7 +364,8 @@ const cover = program({
     windowTrial("Обкладинка", [], [
       { _tag: "Draws", shape: "rectangle", fill: "orange", count: 1 },
       { _tag: "Draws", shape: "polygon", fill: "brown", count: 1 },
-      { _tag: "Draws", shape: "oval", fill: "yellow", count: 1 }
+      { _tag: "Draws", shape: "oval", fill: "yellow", count: 1 },
+      { _tag: "CanvasHouse" }
     ], "Перевір фігури й кольори: `fill=\"orange\"`, `fill=\"brown\"`, `fill=\"yellow\"`. І не забудь `c.pack()`.")
   ],
   mustUse: ["Canvas"],
@@ -399,7 +400,7 @@ const forest = program({
   solution: FOREST,
   starter: "from tkinter import *\n\nroot = Tk()\nc = Canvas(root, width=400, height=300, bg=\"white\")\nc.pack()\n\nroot.mainloop()\n",
   trials: [
-    windowTrial("Три ялинки", [], [{ _tag: "Draws", shape: "polygon", fill: "green", count: 3 }],
+    windowTrial("Три ялинки", [], [{ _tag: "CanvasTrees", count: 3 }],
       "На полотні мають бути щонайменше три зелені трикутники. Виклич функцію `tree` тричі.")
   ],
   mustUse: ["def"],
@@ -431,7 +432,7 @@ const board = program({
   solution: BOARD,
   starter: "from tkinter import *\n\nroot = Tk()\nroot.title(\"Ігрове поле\")\nc = Canvas(root, width=300, height=300, bg=\"white\")\nc.pack()\n\nroot.mainloop()\n",
   trials: [
-    windowTrial("Поле", [], [{ _tag: "Draws", shape: "line", fill: "", count: 4 }],
+    windowTrial("Поле", [], [{ _tag: "CanvasBoard" }],
       "На полотні мають бути щонайменше чотири лінії. Лінію задають двома точками: `c.create_line(x1, y1, x2, y2)`.")
   ],
   mustUse: ["for", "create_line"],
