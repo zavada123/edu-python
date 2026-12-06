@@ -363,7 +363,59 @@ const close = (a: Point, b: Point): boolean => Math.hypot(a[0] - b[0], a[1] - b[
 const startOf = (s: Segment): Point => [s.x1, s.y1]
 const endOf = (s: Segment): Point => [s.x2, s.y2]
 
-const regular = (lines: readonly Segment[], count: number, length: number, angle: number): boolean => {
+/** Reconstruct closed outlines from their endpoints, independent of stroke order and direction.
+ * Each vertex must have exactly two incident edges. Reject branches, duplicate edges and open paths.
+ * Crossings inside edges (for example the five-point star) are not vertices.
+ */
+const closedOutlines = (lines: readonly Segment[]): readonly (readonly Segment[])[] | null => {
+  const vertices: Point[] = []
+  const edges: { readonly a: number; readonly b: number; readonly line: Segment }[] = []
+  const incident: number[][] = []
+  const vertex = (point: Point): number => {
+    const found = vertices.findIndex((p) => close(p, point))
+    if (found >= 0) return found
+    vertices.push(point)
+    incident.push([])
+    return vertices.length - 1
+  }
+  for (const line of lines) {
+    const a = vertex(startOf(line))
+    const b = vertex(endOf(line))
+    if (a === b || edges.some((edge) => (edge.a === a && edge.b === b) || (edge.a === b && edge.b === a))) return null
+    const index = edges.length
+    edges.push({ a, b, line })
+    incident[a]!.push(index)
+    incident[b]!.push(index)
+  }
+  if (incident.some((list) => list.length !== 2)) return null
+  const used = new Set<number>()
+  const outlines: Segment[][] = []
+  for (let index = 0; index < edges.length; index++) {
+    if (used.has(index)) continue
+    const first = edges[index]!
+    const outline: Segment[] = []
+    let current = first.a
+    let next = index
+    while (!used.has(next)) {
+      const edge = edges[next]!
+      const forward = edge.a === current
+      if (!forward && edge.b !== current) return null
+      const line = edge.line
+      outline.push(forward ? line : { x1: line.x2, y1: line.y2, x2: line.x1, y2: line.y1 })
+      used.add(next)
+      current = forward ? edge.b : edge.a
+      if (current === first.a) break
+      const unused = incident[current]!.find((id) => !used.has(id))
+      if (unused === undefined) return null
+      next = unused
+    }
+    if (current !== first.a || outline.length < 3) return null
+    outlines.push(outline)
+  }
+  return outlines
+}
+
+const regularOutline = (lines: readonly Segment[], count: number, length: number, angle: number): boolean => {
   if (lines.length !== count || lines.some((s) => !near(lengthOf(s), length))) return false
   let direction = 0
   for (let i = 0; i < count; i++) {
@@ -376,6 +428,11 @@ const regular = (lines: readonly Segment[], count: number, length: number, angle
     direction = Math.sign(turn)
   }
   return true
+}
+
+const regular = (lines: readonly Segment[], count: number, length: number, angle: number): boolean => {
+  const outlines = closedOutlines(lines)
+  return outlines !== null && outlines.length === 1 && regularOutline(outlines[0]!, count, length, angle)
 }
 
 const bounds = (points: readonly Point[]) => ({
@@ -455,12 +512,10 @@ const drawingGeometry = (ops: readonly TurtleOp[], check: DrawingCheck): boolean
     }
     case "PolygonGroup": {
       if (lines.length !== check.count * check.sides) return false
-      const boxes: ReturnType<typeof bounds>[] = []
-      for (let i = 0; i < lines.length; i += check.sides) {
-        const shape = lines.slice(i, i + check.sides)
-        if (!regular(shape, check.sides, check.length, 360 / check.sides)) return false
-        boxes.push(bounds(shape.map(startOf)))
-      }
+      const outlines = closedOutlines(lines)
+      if (outlines === null || outlines.length !== check.count) return false
+      if (!outlines.every((shape) => regularOutline(shape, check.sides, check.length, 360 / check.sides))) return false
+      const boxes = outlines.map((shape) => bounds(shape.map(startOf)))
       if (check.columns === 0) {
         const sorted = boxes.sort((a, b) => a.left - b.left)
         const first = sorted[0]

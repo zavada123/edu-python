@@ -508,3 +508,23 @@ describe("Canvas geometry regressions", () => {
     expect((await checkProgram(drivers, step, code))._tag).toBe("Solved")
   })
 })
+
+// A drawing must be judged by its geometry, not by the order of independent strokes.
+describe("alternative turtle drawings", () => {
+  test.each([
+    ["square", "import turtle\nfor x, y, heading in [(0, 0, 0), (100, 100, 180), (100, 0, 90), (0, 100, 270)]:\n    turtle.penup()\n    turtle.goto(x, y)\n    turtle.setheading(heading)\n    turtle.pendown()\n    turtle.forward(100)\n"],
+    ["square", "import turtle\nfor x, y, heading in [(0, 0, 0), (100, 100, 0), (100, 0, 90), (0, 100, 270)]:\n    turtle.penup()\n    turtle.goto(x, y)\n    turtle.setheading(heading)\n    turtle.pendown()\n    turtle.forward(100)\n"]
+  ] as const)("checks independent strokes of %s (case %#)", async (id, code) => {
+    const step = programs.find((s) => s.id === id)
+    if (step === undefined) throw new Error(`no ${id} step`)
+    const expected = code.includes("(100, 100, 180)") ? "Solved" : "Failed"
+    expect((await checkProgram(drivers, step, code))._tag).toBe(expected)
+  })
+
+  test("accepts squares drawn one side at a time across the row", async () => {
+    const step = programs.find((s) => s.id === "squares")
+    if (step === undefined) throw new Error("no squares step")
+    const code = "import turtle\nfor x, y, dx, dy in [(0, 0, 40, 0), (40, 0, 0, 40), (40, 40, -40, 0), (0, 40, 0, -40)]:\n    for k in range(5):\n        turtle.penup()\n        turtle.goto(x + k * 60, y)\n        turtle.pendown()\n        turtle.goto(x + k * 60 + dx, y + dy)\n"
+    expect((await checkProgram(drivers, step, code))._tag).toBe("Solved")
+  })
+})
