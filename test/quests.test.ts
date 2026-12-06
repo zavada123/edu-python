@@ -388,3 +388,38 @@ describe("course order", () => {
     expect(unknownWords("e.get()", new Set([".get"]))).toEqual([])
   })
 })
+
+// Regression cases: visible output violates the stated drawing requirements.
+describe("drawing geometry regressions", () => {
+  test.each([
+  [
+    "square",
+    "import turtle\nfor i in range(4):\n    turtle.forward(100)\n    turtle.left(180)\n"
+  ],
+  [
+    "flag",
+    "import turtle\nfor color in ('blue', 'yellow'):\n    turtle.fillcolor(color)\n    turtle.begin_fill()\n    for i in range(3):\n        turtle.forward(40)\n        turtle.left(120)\n    turtle.end_fill()\n"
+  ],
+  [
+    "flag",
+    "import turtle\nturtle.fillcolor('yellow')\nturtle.begin_fill()\nfor i in range(2):\n    turtle.forward(200)\n    turtle.left(90)\n    turtle.forward(60)\n    turtle.left(90)\nturtle.end_fill()\nturtle.fillcolor('blue')\nturtle.begin_fill()\nfor i in range(2):\n    turtle.forward(200)\n    turtle.right(90)\n    turtle.forward(60)\n    turtle.right(90)\nturtle.end_fill()\n"
+  ],
+  [
+    "constellation",
+    "import turtle\nturtle.up()\nturtle.goto(10, 10)\nfor i in range(3):\n    turtle.dot(10)\n"
+  ],
+  [
+    "sun",
+    "import turtle\nturtle.fillcolor('yellow')\nturtle.begin_fill()\nturtle.circle(10)\nturtle.end_fill()\n"
+  ],
+  [
+    "polygon",
+    "import turtle\nn = int(input())\nfor i in range(n):\n    turtle.forward(50)\n    turtle.left(180)\n"
+  ]
+] as const)("%s rejects incorrect geometry (case %#)", async (id, code) => {
+    const step = programs.find((s) => s.id === id)
+    if (step === undefined) throw new Error(`no ${id} step`)
+    const verdict = await checkProgram(drivers, step, code)
+    expect(verdict._tag).toBe("Failed")
+  })
+})
