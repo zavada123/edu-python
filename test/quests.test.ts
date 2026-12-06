@@ -564,3 +564,12 @@ describe("safe keypad expressions", () => {
     expect((await checkProgram(drivers, probe, step.solution))._tag).toBe("Solved")
   })
 })
+
+test("keypad rejects an unsafe implementation even when ordinary arithmetic works", async () => {
+  const step = programs.find((s) => s.id === "keypad")
+  if (step === undefined) throw new Error("no keypad step")
+  const code = step.solution.replace("calculate(expression))", "eval(expression))")
+    .replace("except (ValueError, ZeroDivisionError, OverflowError):", "except Exception:")
+  expect(code).not.toBe(step.solution)
+  expect((await checkProgram(drivers, step, code))._tag).toBe("Failed")
+})
