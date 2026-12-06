@@ -243,7 +243,7 @@ const grow = program({
   trials: [
     windowTrial("Натиснули Enter", [{ _tag: "Key", key: "Enter" }], [{ _tag: "Size", width: 500, height: 400 }, { _tag: "Title", text: "Великий екран" }],
       "Після Enter вікно має стати 500x400 із заголовком «Великий екран». Прив'яжи функцію до `<Return>`."),
-    windowTrial("Натиснули іншу клавішу", [{ _tag: "Key", key: "a" }], [{ _tag: "Size", width: 300, height: 200 }],
+    windowTrial("Натиснули іншу клавішу", [{ _tag: "Key", key: "a" }], [{ _tag: "Size", width: 300, height: 200 }, { _tag: "Title", text: "Гра" }],
       "Інші клавіші не мають змінювати вікно. Прив'яжи функцію саме до `<Return>`, а не до `<KeyPress>`.")
   ],
   mustUse: ["bind"],
