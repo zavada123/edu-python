@@ -233,7 +233,7 @@ describe("checks", () => {
 
   test("stars joined by lines get a message about the pen", async () => {
     // Act
-    const message = await firstMessage("constellation", "import turtle\nturtle.goto(-80, 60)\nturtle.dot(10)\nturtle.goto(0, 100)\nturtle.dot(10)\nturtle.dot(10)\n")
+    const message = await firstMessage("constellation", "import turtle\nturtle.goto(-80, 60)\nturtle.dot(10)\nturtle.goto(0, 100)\nturtle.dot(10)\nturtle.goto(70, 40)\nturtle.dot(10)\n")
 
     // Assert
     expect(message).toContain("лишила слід")
@@ -310,7 +310,7 @@ describe("checks", () => {
     expect(empty.map((r) => r.met)).toEqual([false, false, false])
     expect(typed.map((r) => r.met)).toEqual([true, true, false])
     expect(requirementsOf(step, step.solution, true).every((r) => r.met)).toBe(true)
-    expect(typed.at(-1)?.text).toBe("Програма проходить усі випробування (3)")
+    expect(typed.at(-1)?.text).toBe(`Програма проходить усі випробування (${step.trials.length})`)
   })
 
   test("answers ignore case, ґ and the last full stop", () => {
@@ -386,5 +386,76 @@ describe("course order", () => {
     expect(unknownWords("s = input()\nprint(s[1:3], len(s))", new Set(["input", "print", "len"]))).toEqual(["<slice>"])
     expect(unknownWords("label.title = 1\ntitle = 2", new Set())).toEqual([".title"])
     expect(unknownWords("e.get()", new Set([".get"]))).toEqual([])
+  })
+})
+
+// Regression cases: visible output violates the stated drawing requirements.
+describe("drawing geometry regressions", () => {
+  test.each([
+  [
+    "square",
+    "import turtle\nfor i in range(4):\n    turtle.forward(100)\n    turtle.left(180)\n"
+  ],
+  [
+    "flag",
+    "import turtle\nfor color in ('blue', 'yellow'):\n    turtle.fillcolor(color)\n    turtle.begin_fill()\n    for i in range(3):\n        turtle.forward(40)\n        turtle.left(120)\n    turtle.end_fill()\n"
+  ],
+  [
+    "flag",
+    "import turtle\nturtle.fillcolor('yellow')\nturtle.begin_fill()\nfor i in range(2):\n    turtle.forward(200)\n    turtle.left(90)\n    turtle.forward(60)\n    turtle.left(90)\nturtle.end_fill()\nturtle.fillcolor('blue')\nturtle.begin_fill()\nfor i in range(2):\n    turtle.forward(200)\n    turtle.right(90)\n    turtle.forward(60)\n    turtle.right(90)\nturtle.end_fill()\n"
+  ],
+  [
+    "constellation",
+    "import turtle\nturtle.up()\nturtle.goto(10, 10)\nfor i in range(3):\n    turtle.dot(10)\n"
+  ],
+  [
+    "sun",
+    "import turtle\nturtle.fillcolor('yellow')\nturtle.begin_fill()\nturtle.circle(10)\nturtle.end_fill()\n"
+  ],
+  [
+    "polygon",
+    "import turtle\nn = int(input())\nfor i in range(n):\n    turtle.forward(50)\n    turtle.left(180)\n"
+  ]
+] as const)("%s rejects incorrect geometry (case %#)", async (id, code) => {
+    const step = programs.find((s) => s.id === id)
+    if (step === undefined) throw new Error(`no ${id} step`)
+    const verdict = await checkProgram(drivers, step, code)
+    expect(verdict._tag).toBe("Failed")
+  })
+})
+
+// Additional geometric constraints from the existing task statements.
+describe("drawing layout regressions", () => {
+  test.each([
+  [
+    "hexagon",
+    "import turtle\nfor i in range(6):\n    turtle.forward(80)\n    turtle.left(180)\n"
+  ],
+  [
+    "star",
+    "import turtle\nfor i in range(5):\n    turtle.forward(150)\n    turtle.left(72)\n"
+  ],
+  [
+    "squares",
+    "import turtle\nfor k in range(5):\n    for i in range(4):\n        turtle.forward(40)\n        turtle.left(90)\n    turtle.penup()\n    turtle.forward(80)\n    turtle.pendown()\n"
+  ],
+  [
+    "pennants",
+    "import turtle\nn = int(input())\nfor k in range(n):\n    for i in range(3):\n        turtle.forward(50)\n        turtle.left(120)\n    turtle.penup()\n    turtle.forward(100)\n    turtle.pendown()\n"
+  ],
+  [
+    "tile-grid",
+    "import turtle\nn = int(input())\nfor r in range(n):\n    for c in range(n):\n        turtle.penup()\n        turtle.goto(c * 50, r * 50)\n        turtle.pendown()\n        for i in range(4):\n            turtle.forward(30)\n            turtle.left(90)\n"
+  ]
+] as const)("%s rejects incorrect shape or spacing", async (id, code) => {
+    const step = programs.find((s) => s.id === id)
+    if (step === undefined) throw new Error(`no ${id} step`)
+    expect((await checkProgram(drivers, step, code))._tag).toBe("Failed")
+  })
+  test("a translated clockwise square is valid", async () => {
+    const step = programs.find((s) => s.id === "square")
+    if (step === undefined) throw new Error("no square step")
+    const code = "import turtle\nturtle.penup()\nturtle.goto(20, 30)\nturtle.pendown()\nfor i in range(4):\n    turtle.forward(100)\n    turtle.right(90)\n"
+    expect((await checkProgram(drivers, step, code))._tag).toBe("Solved")
   })
 })
