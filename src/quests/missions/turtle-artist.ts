@@ -8,7 +8,9 @@ import type { DrawingCheck, DrawingTrial, Mission, ProgramStep } from "../types.
 
 const lines = (length: number, count: number): DrawingCheck => ({ _tag: "Lines", length, count })
 const fill = (color: string): DrawingCheck => ({ _tag: "Fill", color })
-const dots = (count: number): DrawingCheck => ({ _tag: "Dots", count })
+const dots = (count: number): DrawingCheck => ({ _tag: "DistinctDots", count })
+const polygonShape = (length: number, count: number, angle = 360 / count): DrawingCheck => ({ _tag: "RegularPolygon", length, count, angle })
+const group = (count: number, sides: number, length: number, spacing: number, columns = 0): DrawingCheck => ({ _tag: "PolygonGroup", count, sides, length, spacing, columns })
 const noLines: DrawingCheck = { _tag: "NoLines" }
 
 const drawing = (label: string, input: string, expect: readonly DrawingCheck[], why: string): DrawingTrial => ({
@@ -31,7 +33,7 @@ const square = program({
   task: "Намалюй квадрат зі стороною 100.",
   solution: "import turtle\n\nturtle.forward(100)\nturtle.left(90)\nturtle.forward(100)\nturtle.left(90)\nturtle.forward(100)\nturtle.left(90)\nturtle.forward(100)\n",
   starter: "import turtle\n\nturtle.forward(100)\nturtle.left(90)\n",
-  trials: [drawing("Квадрат 100", "", [lines(100, 4)], "У квадрата 4 сторони по 100 кроків, а після кожної сторони черепашка повертає на 90 градусів.")],
+  trials: [drawing("Квадрат 100", "", [lines(100, 4), polygonShape(100, 4)], "У квадрата 4 сторони по 100 кроків, а після кожної сторони черепашка повертає на 90 градусів.")],
   mustUse: ["forward"],
   hints: [
     "Сторона — `turtle.forward(100)`, поворот — `turtle.left(90)`.",
@@ -73,7 +75,7 @@ const sun = program({
   task: "Намалюй коло радіусом 50 і зафарбуй його жовтим кольором (`\"yellow\"`).",
   solution: "import turtle\n\nturtle.color(\"orange\")\nturtle.fillcolor(\"yellow\")\nturtle.begin_fill()\nturtle.circle(50)\nturtle.end_fill()\n",
   starter: "import turtle\n\nturtle.fillcolor(\"yellow\")\n",
-  trials: [drawing("Жовте сонце", "", [fill("yellow")], "Задай `turtle.fillcolor(\"yellow\")`, а коло малюй між `turtle.begin_fill()` і `turtle.end_fill()`.")],
+  trials: [drawing("Жовте сонце", "", [fill("yellow"), { _tag: "FilledCircle", color: "yellow", radius: 50 }], "Задай `turtle.fillcolor(\"yellow\")`, а коло малюй між `turtle.begin_fill()` і `turtle.end_fill()`.")],
   mustUse: ["begin_fill", "end_fill", "circle"],
   hints: [
     "Коло радіусом 50 — `turtle.circle(50)`.",
@@ -95,7 +97,7 @@ const flag = program({
   starter: "import turtle\n\nturtle.fillcolor(\"blue\")\nturtle.begin_fill()\n",
   trials: [
     drawing("Синя смуга", "", [fill("blue")], "Верхню смугу зафарбуй кольором `\"blue\"`."),
-    drawing("Жовта смуга", "", [fill("yellow")], "Нижню смугу зафарбуй кольором `\"yellow\"`.")
+    drawing("Жовта смуга", "", [fill("yellow"), { _tag: "Flag", width: 200, height: 60 }], "Нижню смугу зафарбуй кольором `\"yellow\"`.")
   ],
   mustUse: ["begin_fill", "end_fill"],
   hints: [
@@ -116,7 +118,7 @@ const hexagon = program({
   task: "Намалюй шестикутник зі стороною 80 за допомогою циклу `for`. Кут повороту шестикутника — 60 градусів.",
   solution: "import turtle\n\nturtle.speed(0)\nfor i in range(6):\n    turtle.forward(80)\n    turtle.left(60)\nturtle.hideturtle()\n",
   starter: "import turtle\n\n",
-  trials: [drawing("Шестикутник 80", "", [lines(80, 6)], "У шестикутника 6 сторін по 80, а повертати після кожної треба на 60 градусів.")],
+  trials: [drawing("Шестикутник 80", "", [lines(80, 6), polygonShape(80, 6)], "У шестикутника 6 сторін по 80, а повертати після кожної треба на 60 градусів.")],
   mustUse: ["for"],
   hints: ["`for i in range(6):` повторить рядки з відступом 6 разів.", "У тілі циклу: `turtle.forward(80)` і `turtle.left(60)`."],
   clue: "Бджоли мають нові соти."
@@ -129,7 +131,7 @@ const star = program({
   task: "Намалюй п'ятикутну зірку зі стороною 150 за допомогою циклу `for`.",
   solution: "import turtle\n\nturtle.color(\"gold\")\nfor i in range(5):\n    turtle.forward(150)\n    turtle.right(144)\n",
   starter: "import turtle\n\n",
-  trials: [drawing("Зірка 150", "", [lines(150, 5)], "У зірки 5 променів-ліній по 150, поворот після кожної — 144 градуси.")],
+  trials: [drawing("Зірка 150", "", [lines(150, 5), polygonShape(150, 5, 144)], "У зірки 5 променів-ліній по 150, поворот після кожної — 144 градуси.")],
   mustUse: ["for"],
   hints: ["Цикл на 5 повторів: `for i in range(5):`.", "У тілі: `turtle.forward(150)` і `turtle.right(144)`."],
   clue: "Зірка засяяла над прапором."
@@ -146,9 +148,9 @@ const polygon = program({
   solution: "import turtle\n\nn = int(input())\nfor i in range(n):\n    turtle.forward(50)\n    turtle.left(360 / n)\n",
   starter: "import turtle\n\nn = int(input(\"Скільки сторін? \"))\n",
   trials: [
-    drawing("Трикутник", "3", [lines(50, 3)], "Для `n = 3` потрібно 3 сторони по 50."),
-    drawing("П'ятикутник", "5", [lines(50, 5)], "Для `n = 5` потрібно 5 сторін по 50: кількість повторів залежить від `n`."),
-    drawing("Восьмикутник", "8", [lines(50, 8)], "Для `n = 8` потрібно 8 сторін по 50, а поворот — `360 / 8`.")
+    drawing("Трикутник", "3", [lines(50, 3), polygonShape(50, 3)], "Для `n = 3` потрібно 3 сторони по 50."),
+    drawing("П'ятикутник", "5", [lines(50, 5), polygonShape(50, 5)], "Для `n = 5` потрібно 5 сторін по 50: кількість повторів залежить від `n`."),
+    drawing("Восьмикутник", "8", [lines(50, 8), polygonShape(50, 8)], "Для `n = 8` потрібно 8 сторін по 50, а поворот — `360 / 8`.")
   ],
   mustUse: ["for", "input"],
   hints: ["Повторів стільки, скільки сторін: `for i in range(n):`.", "Поворот після кожної сторони — `turtle.left(360 / n)`."],
@@ -166,7 +168,7 @@ const squares = program({
   solution:
     "import turtle\n\nturtle.speed(0)\nfor k in range(5):\n    for i in range(4):\n        turtle.forward(40)\n        turtle.left(90)\n    turtle.penup()\n    turtle.forward(60)\n    turtle.pendown()\n",
   starter: "import turtle\n\nfor k in range(5):\n    # тут намалюй квадрат і перейди далі\n    turtle.forward(40)\n",
-  trials: [drawing("П'ять квадратів", "", [lines(40, 20)], "5 квадратів по 4 сторони — це 20 сторін по 40. Між квадратами перо підняте: `penup()`, а потім `pendown()`.")],
+  trials: [drawing("П'ять квадратів", "", [lines(40, 20), group(5, 4, 40, 60)], "5 квадратів по 4 сторони — це 20 сторін по 40. Між квадратами перо підняте: `penup()`, а потім `pendown()`.")],
   mustUse: ["for", "penup", "pendown"],
   hints: [
     "Внутрішній цикл `for i in range(4):` малює один квадрат.",
@@ -184,8 +186,8 @@ const flags = program({
     "import turtle\n\nn = int(input())\nturtle.speed(0)\nfor k in range(n):\n    for i in range(3):\n        turtle.forward(50)\n        turtle.left(120)\n    turtle.penup()\n    turtle.forward(70)\n    turtle.pendown()\n",
   starter: "import turtle\n\nn = int(input())\n",
   trials: [
-    drawing("3 прапорці", "3", [lines(50, 9)], "3 трикутники по 3 сторони — 9 сторін по 50. Зовнішній цикл повторюється `n` разів."),
-    drawing("6 прапорців", "6", [lines(50, 18)], "6 трикутників — 18 сторін. Кількість прапорців бери з `n`, а не пиши число в програмі.")
+    drawing("3 прапорці", "3", [lines(50, 9), group(3, 3, 50, 70)], "3 трикутники по 3 сторони — 9 сторін по 50. Зовнішній цикл повторюється `n` разів."),
+    drawing("6 прапорців", "6", [lines(50, 18), group(6, 3, 50, 70)], "6 трикутників — 18 сторін. Кількість прапорців бери з `n`, а не пиши число в програмі.")
   ],
   mustUse: ["for", "penup", "pendown"],
   hints: [
@@ -207,8 +209,8 @@ const tiles = program({
     "import turtle\n\nn = int(input())\nturtle.speed(0)\nfor r in range(n):\n    for c in range(n):\n        turtle.penup()\n        turtle.goto(c * 40, r * 40)\n        turtle.pendown()\n        for i in range(4):\n            turtle.forward(30)\n            turtle.left(90)\n",
   starter: "import turtle\n\nn = int(input())\nturtle.speed(0)\n",
   trials: [
-    drawing("2 на 2", "2", [lines(30, 16)], "4 плитки по 4 сторони — 16 сторін по 30."),
-    drawing("3 на 3", "3", [lines(30, 36)], "9 плиток по 4 сторони — 36 сторін. Між плитками перо підняте, тож лінії не з'єднуються.")
+    drawing("2 на 2", "2", [lines(30, 16), group(4, 4, 30, 40, 2)], "4 плитки по 4 сторони — 16 сторін по 30."),
+    drawing("3 на 3", "3", [lines(30, 36), group(9, 4, 30, 40, 3)], "9 плиток по 4 сторони — 36 сторін. Між плитками перо підняте, тож лінії не з'єднуються.")
   ],
   mustUse: ["for", "goto", "penup"],
   hints: [
