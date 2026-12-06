@@ -3,7 +3,7 @@ import { click, keys, program, shows, trial, type } from "./window-kit.ts"
 
 /**
  * Mission «Калькулятор Pro», after «Свій калькулятор»: a calculator that is not afraid of letters, and a keypad
- * with digits. It teaches what the school topics do not have: `try`/`except`, `.grid()`, `lambda` and `eval`.
+ * with digits. It teaches what the school topics do not have: `try`/`except`, `.grid()`, `lambda` and arithmetic-only parsing.
  */
 
 const SAFE = `from tkinter import *
@@ -67,12 +67,58 @@ def press(key):
 def clear():
     display.delete(0, END)
 
+# Read only decimal numbers and the four arithmetic operators.
+def calculate(expression):
+    if len(expression) > 200:
+        raise ValueError()
+    numbers = []
+    operators = []
+    number = ""
+    for ch in expression:
+        if ch in "0123456789.":
+            number = number + ch
+        elif ch in "+-*/":
+            if number == "" and ch in "+-":
+                number = ch
+            else:
+                numbers = numbers + [float(number)]
+                operators = operators + [ch]
+                number = ""
+        else:
+            raise ValueError()
+    numbers = numbers + [float(number)]
+
+    # First multiply and divide, from left to right.
+    terms = [numbers[0]]
+    signs = []
+    for i in range(len(operators)):
+        op = operators[i]
+        value = numbers[i + 1]
+        if op == "*":
+            terms[-1] = terms[-1] * value
+        elif op == "/":
+            terms[-1] = terms[-1] / value
+        else:
+            signs = signs + [op]
+            terms = terms + [value]
+
+    # Then add and subtract, from left to right.
+    result = terms[0]
+    for i in range(len(signs)):
+        if signs[i] == "+":
+            result = result + terms[i + 1]
+        else:
+            result = result - terms[i + 1]
+    if result == int(result):
+        return int(result)
+    return result
+
 def equals():
     expression = display.get()
     display.delete(0, END)
     try:
-        display.insert(END, eval(expression))
-    except ZeroDivisionError:
+        display.insert(END, calculate(expression))
+    except (ValueError, ZeroDivisionError, OverflowError):
         display.insert(END, "Помилка")
 
 rows = ["789/", "456*", "123-", "C0=+"]
@@ -120,20 +166,29 @@ const keypad = program({
   story: [
     { speaker: "robot", text: "Останній крок — справжній калькулятор: табло й кнопки з цифрами, як на телефоні." }
   ],
-  task: "Створи калькулятор із табло `Entry` та кнопками `0`–`9`, `+`, `-`, `*`, `/`, `=` і `C`. Розташуй кнопки за допомогою `grid()`. Кожна кнопка цифри або дії додає свій символ у кінець виразу на табло. Кнопка `=` обчислює вираз і показує результат, `C` очищає табло. При діленні на нуль покажи `Помилка`.\nПриклад: натисни послідовно `1`, `2`, `+`, `3`, `=`. Очікуваний результат: `15`.",
+  task: "Створи калькулятор із табло `Entry` та кнопками `0`–`9`, `+`, `-`, `*`, `/`, `=` і `C`. Розташуй кнопки за допомогою `grid()`. Кожна кнопка цифри або дії додає свій символ у кінець виразу на табло. Кнопка `=` обчислює вираз і показує результат, `C` очищає табло. Підтримай цілі та дробові числа з крапкою, знаки + і - перед числом та звичайний пріоритет дій: спочатку множення й ділення, потім додавання й віднімання. Не використовуй `eval()` або `exec()`. Якщо вираз порожній, неправильний, містить сторонні символи або ділить на нуль, покажи `Помилка`.\nПриклад: натисни послідовно `1`, `2`, `+`, `3`, `=`. Очікуваний результат: `15`.",
   solution: KEYPAD,
   starter: "",
   trials: [
     trial("12 + 3 =", keys("12+3="), [shows("15")], "Натисни 1, 2, +, 3, =: табло має показати 15."),
     trial("9 × 8 =", keys("9*8="), [shows("72")], "Натисни 9, *, 8, =: табло має показати 72."),
     trial("Очищення", keys("7C4="), [shows("4")], "Після `C` табло має очиститися: 7, C, 4, = дає 4."),
-    trial("Ділення на 0", keys("8/0="), [shows("Помилка")], "Ділення на 0 має показати `Помилка`, а не зупинити програму.")
+    trial("Ділення на 0", keys("8/0="), [shows("Помилка")], "Ділення на 0 має показати `Помилка`, а не зупинити програму."),
+    trial("Вираз 2+3*4", [type(1, "2+3*4"), click("=")], [{ _tag: "Widget", kind: "Entry", text: "14" }], "Перевір арифметичний вираз і покажи правильний результат або «Помилка»."),
+    trial("Вираз 20/5*2", [type(1, "20/5*2"), click("=")], [{ _tag: "Widget", kind: "Entry", text: "8" }], "Перевір арифметичний вираз і покажи правильний результат або «Помилка»."),
+    trial("Вираз -2+5", [type(1, "-2+5"), click("=")], [{ _tag: "Widget", kind: "Entry", text: "3" }], "Перевір арифметичний вираз і покажи правильний результат або «Помилка»."),
+    trial("Вираз 1.5+2.25", [type(1, "1.5+2.25"), click("=")], [{ _tag: "Widget", kind: "Entry", text: "3.75" }], "Перевір арифметичний вираз і покажи правильний результат або «Помилка»."),
+    trial("Вираз 1+", [type(1, "1+"), click("=")], [{ _tag: "Widget", kind: "Entry", text: "Помилка" }], "Перевір арифметичний вираз і покажи правильний результат або «Помилка»."),
+    trial("Вираз порожній", [type(1, ""), click("=")], [{ _tag: "Widget", kind: "Entry", text: "Помилка" }], "Перевір арифметичний вираз і покажи правильний результат або «Помилка»."),
+    trial("Вираз len('abc')", [type(1, "len('abc')"), click("=")], [{ _tag: "Widget", kind: "Entry", text: "Помилка" }], "Перевір арифметичний вираз і покажи правильний результат або «Помилка»."),
+    trial("Вираз 2**3", [type(1, "2**3"), click("=")], [{ _tag: "Widget", kind: "Entry", text: "Помилка" }], "Перевір арифметичний вираз і покажи правильний результат або «Помилка»."),
+    trial("Вираз 2//1", [type(1, "2//1"), click("=")], [{ _tag: "Widget", kind: "Entry", text: "Помилка" }], "Перевір арифметичний вираз і покажи правильний результат або «Помилка».")
   ],
   mustUse: ["grid"],
   hints: [
     "Кнопки зручно розставити сіткою: `Button(...).grid(row=1, column=0)`.",
     "Кнопка дописує символ: `display.insert(END, \"7\")`. Щоб не писати 16 функцій, використай `lambda k=key: press(k)` у циклі.",
-    "`eval(\"12+3\")` рахує вираз з рядка. А `display.delete(0, END)` очищає табло."
+    "Прочитай вираз по символах: числа збережи в одному списку, знаки дій — в іншому. Спочатку обчисли множення й ділення, потім додавання й віднімання. Некоректні числа оброби через `try` і `except`."
   ],
   clue: "Калькулятор готовий!"
 })
@@ -142,7 +197,7 @@ export const calculatorPro: Mission = {
   id: "calculator-pro",
   title: "Калькулятор Pro",
   summary:
-    "Продовження «Свого калькулятора»: калькулятор, що не боїться літер, і клавіатура з цифрами, як на телефоні. Тут ти навчишся `try`, `lambda`, `eval` і сітки `grid`.",
+    "Продовження «Свого калькулятора»: калькулятор, що не боїться літер, і клавіатура з цифрами, як на телефоні. Тут ти навчишся `try`, `lambda`, безпечне обчислення виразів і сітки `grid`.",
   file: "калькулятор_pro.py",
   chapters: [
     {
@@ -178,7 +233,7 @@ export const calculatorPro: Mission = {
       id: "keypad",
       fits: ["8-12", "8-14"],
       title: "Кнопки з цифрами",
-      topics: "grid, lambda, eval",
+      topics: "grid, lambda, arithmetic expressions",
       steps: [
         {
           kind: "lesson",
@@ -189,7 +244,9 @@ export const calculatorPro: Mission = {
             "`.grid(row=1, column=2)` ставить елемент у рядок 1 і стовпець 2 сітки. `columnspan=4` розтягує його на 4 стовпці.",
             "`display.insert(END, \"7\")` дописує текст у кінець поля, а `display.delete(0, END)` очищає поле.",
             "`lambda k=key: press(k)` — коротка функція без назви. Так кожна кнопка циклу викликає `press` зі своєю цифрою.",
-            "`eval(\"12+3\")` обчислює вираз і повертає 15. У загальному Python eval може виконувати небезпечні вирази: не використовуй його для неперевірених даних. Тут працюємо лише з навчальними арифметичними прикладами.",
+            "Щоб додати число до списку, можна використати `numbers = numbers + [число]`: це створює список із новим елементом у кінці.",
+            "`raise ValueError()` повідомляє про неправильний вираз; `except` обробляє цю помилку.",
+            "Текст із поля введення не можна виконувати як Python-код. Розділи арифметичний вираз на числа та знаки дій, перевір символи, а потім обчисли множення й ділення перед додаванням і відніманням.",
             "`[\"789/\", \"456*\"]` — список: кілька значень в одних квадратних дужках. `rows[0]` — перше значення, а `rows[0][1]` — другий символ першого рядка. `str(5)` перетворює число на текст `\"5\"`."
           ],
           syntax: "for r in range(4):\n    for c in range(4):\n        Button(root, text=..., command=...).grid(row=r, column=c)",
@@ -197,10 +254,10 @@ export const calculatorPro: Mission = {
             { code: "w.grid(row=0, column=1)", text: "Місце в сітці." },
             { code: "e.insert(END, \"5\")", text: "Дописати в кінець поля." },
             { code: "e.delete(0, END)", text: "Очистити поле." },
-            { code: "eval(\"2*21\")", text: "`42`" }
+            { code: "2 + 3 * 4", text: "`14`: множення має пріоритет." }
           ],
           example: "from tkinter import *\n\nroot = Tk()\nroot.title(\"Сітка\")\ndisplay = Entry(root)\ndisplay.grid(row=0, column=0, columnspan=3)\n\ndef press(key):\n    display.insert(END, key)\n\nfor i in range(9):\n    key = str(i + 1)\n    Button(root, text=key, width=4, command=lambda k=key: press(k)).grid(row=i // 3 + 1, column=i % 3)\nroot.mainloop()\n",
-          teaches: [".grid", "lambda", "eval", ".insert", ".delete", "END", "str", "<list>"]
+          teaches: [".grid", "lambda", "raise", ".insert", ".delete", "END", "str", "<list>"]
         },
         keypad
       ]

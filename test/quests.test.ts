@@ -528,3 +528,48 @@ describe("alternative turtle drawings", () => {
     expect((await checkProgram(drivers, step, code))._tag).toBe("Solved")
   })
 })
+
+// The keypad must treat entry text as arithmetic, never as Python source.
+describe("safe keypad expressions", () => {
+  test("the reference keypad does not execute entry text as Python", () => {
+    const step = programs.find((s) => s.id === "keypad")
+    if (step === undefined) throw new Error("no keypad step")
+    expect(step.solution).not.toMatch(/\b(?:eval|exec)\s*\(/)
+  })
+
+  test.each([
+    ["2+3*4", "14"],
+    ["20/5*2", "8"],
+    ["-2+5", "3"],
+    ["1.5+2.25", "3.75"],
+    ["1+", "Помилка"],
+    ["", "Помилка"],
+    ["len('abc')", "Помилка"],
+    ["2**3", "Помилка"],
+    ["2//1", "Помилка"],
+    ["8/0", "Помилка"]
+  ] as const)("checks keypad input %j", async (expression, result) => {
+    const step = programs.find((s) => s.id === "keypad")
+    if (step === undefined) throw new Error("no keypad step")
+    const probe: ProgramStep = {
+      ...step,
+      trials: [{
+        _tag: "Window",
+        label: "Arithmetic expression",
+        actions: [{ _tag: "Type", field: 1, text: expression }, { _tag: "Click", button: "=" }],
+        expect: [{ _tag: "Widget", kind: "Entry", text: result }],
+        why: "Check the complete result, not its last number."
+      }]
+    }
+    expect((await checkProgram(drivers, probe, step.solution))._tag).toBe("Solved")
+  })
+})
+
+test("keypad rejects an unsafe implementation even when ordinary arithmetic works", async () => {
+  const step = programs.find((s) => s.id === "keypad")
+  if (step === undefined) throw new Error("no keypad step")
+  const code = step.solution.replace("calculate(expression))", "eval(expression))")
+    .replace("except (ValueError, ZeroDivisionError, OverflowError):", "except Exception:")
+  expect(code).not.toBe(step.solution)
+  expect((await checkProgram(drivers, step, code))._tag).toBe("Failed")
+})
