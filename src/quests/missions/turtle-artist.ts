@@ -30,7 +30,7 @@ const square = program({
     { speaker: "robot", text: "Капітан хоче розмалювати стіну кают-компанії. Почнемо з рамки: квадрат зі стороною 100 кроків." },
     { speaker: "robot", text: "Черепашка йде вперед на `forward`, а повертає на `left` або `right`. У квадрата всі кути по 90 градусів." }
   ],
-  task: "Намалюй квадрат зі стороною 100.",
+  task: "Допиши програму з модулем `turtle`. Намалюй замкнений квадрат: 4 сторони по 100 кроків і 4 прямі кути. Використай `forward()`.",
   solution: "import turtle\n\nturtle.forward(100)\nturtle.left(90)\nturtle.forward(100)\nturtle.left(90)\nturtle.forward(100)\nturtle.left(90)\nturtle.forward(100)\n",
   starter: "import turtle\n\nturtle.forward(100)\nturtle.left(90)\n",
   trials: [drawing("Квадрат 100", "", [lines(100, 4), polygonShape(100, 4)], "У квадрата 4 сторони по 100 кроків, а після кожної сторони черепашка повертає на 90 градусів.")],
@@ -49,7 +49,7 @@ const stars = program({
     { speaker: "robot", text: "У рамці буде нічне небо. Поставимо три зорі, але без ліній між ними." },
     { speaker: "robot", text: "Підніми перо `up()`, перейди `goto(x, y)`, а тоді постав зірку `dot(10)`." }
   ],
-  task: "Постав три крапки `dot` у різних місцях і не намалюй жодної лінії між ними.",
+  task: "За допомогою `goto()` і `dot()` постав три крапки в різних місцях поля. Між крапками переміщуй черепашку з піднятим пером. На малюнку не повинно бути ліній.",
   solution:
     "import turtle\n\nturtle.up()\nturtle.goto(-80, 60)\nturtle.dot(10)\nturtle.goto(0, 100)\nturtle.dot(10)\nturtle.goto(70, 40)\nturtle.dot(10)\n",
   starter: "import turtle\n\nturtle.up()\nturtle.goto(-80, 60)\n",
@@ -72,7 +72,7 @@ const sun = program({
     { speaker: "robot", text: "Над обрієм зійде сонце: жовте коло, зафарбоване всередині." },
     { speaker: "robot", text: "Те, що черепашка намалює між `begin_fill()` і `end_fill()`, буде зафарбоване кольором `fillcolor`." }
   ],
-  task: "Намалюй коло радіусом 50 і зафарбуй його жовтим кольором (`\"yellow\"`).",
+  task: "Намалюй коло радіусом 50 кроків за допомогою `circle()`. Зафарбуй його жовтим кольором (`yellow`), використавши `begin_fill()` і `end_fill()`.",
   solution: "import turtle\n\nturtle.color(\"orange\")\nturtle.fillcolor(\"yellow\")\nturtle.begin_fill()\nturtle.circle(50)\nturtle.end_fill()\n",
   starter: "import turtle\n\nturtle.fillcolor(\"yellow\")\n",
   trials: [drawing("Жовте сонце", "", [fill("yellow"), { _tag: "FilledCircle", color: "yellow", radius: 50 }], "Задай `turtle.fillcolor(\"yellow\")`, а коло малюй між `turtle.begin_fill()` і `turtle.end_fill()`.")],
@@ -91,7 +91,7 @@ const flag = program({
     { speaker: "captain", text: "На стіні має бути наш прапор: синя смуга згори, жовта знизу." },
     { speaker: "robot", text: "Кожна смуга — прямокутник 200 на 60, зафарбований своїм кольором." }
   ],
-  task: "Намалюй прапор: синій (`\"blue\"`) прямокутник 200×60, а під ним жовтий (`\"yellow\"`) прямокутник 200×60.",
+  task: "Намалюй прапор України з двох зафарбованих горизонтальних прямокутників. Ширина кожного — 200 кроків, висота — 60. Верхня смуга синя (`blue`), нижня жовта (`yellow`). Смуги мають прилягати одна до одної без проміжку та зміщення. Використай `begin_fill()` і `end_fill()`.",
   solution:
     "import turtle\n\nturtle.fillcolor(\"blue\")\nturtle.begin_fill()\nturtle.forward(200)\nturtle.left(90)\nturtle.forward(60)\nturtle.left(90)\nturtle.forward(200)\nturtle.left(90)\nturtle.forward(60)\nturtle.left(90)\nturtle.end_fill()\n\nturtle.fillcolor(\"yellow\")\nturtle.begin_fill()\nturtle.forward(200)\nturtle.right(90)\nturtle.forward(60)\nturtle.right(90)\nturtle.forward(200)\nturtle.right(90)\nturtle.forward(60)\nturtle.right(90)\nturtle.end_fill()\n",
   starter: "import turtle\n\nturtle.fillcolor(\"blue\")\nturtle.begin_fill()\n",
@@ -115,7 +115,7 @@ const hexagon = program({
     { speaker: "robot", text: "В оранжереї живуть бджоли. Їхні соти — шестикутники." },
     { speaker: "robot", text: "Шість однакових сторін і шість однакових поворотів — це робота для циклу `for`." }
   ],
-  task: "Намалюй шестикутник зі стороною 80 за допомогою циклу `for`. Кут повороту шестикутника — 60 градусів.",
+  task: "За допомогою циклу `for` намалюй правильний замкнений шестикутник із 6 сторонами по 80 кроків. Після кожної сторони повертай черепашку на 60 градусів в одному напрямку.",
   solution: "import turtle\n\nturtle.speed(0)\nfor i in range(6):\n    turtle.forward(80)\n    turtle.left(60)\nturtle.hideturtle()\n",
   starter: "import turtle\n\n",
   trials: [drawing("Шестикутник 80", "", [lines(80, 6), polygonShape(80, 6)], "У шестикутника 6 сторін по 80, а повертати після кожної треба на 60 градусів.")],
@@ -128,7 +128,7 @@ const star = program({
   id: "star",
   title: "Зірка",
   story: [{ speaker: "robot", text: "Над прапором засяє п'ятикутна зірка. Її кут повороту — 144 градуси." }],
-  task: "Намалюй п'ятикутну зірку зі стороною 150 за допомогою циклу `for`.",
+  task: "За допомогою циклу `for` намалюй п'ятикутну зірку з п'яти відрізків по 150 кроків. Після кожного відрізка повертай черепашку на 144 градуси в одному напрямку.",
   solution: "import turtle\n\nturtle.color(\"gold\")\nfor i in range(5):\n    turtle.forward(150)\n    turtle.right(144)\n",
   starter: "import turtle\n\n",
   trials: [drawing("Зірка 150", "", [lines(150, 5), polygonShape(150, 5, 144)], "У зірки 5 променів-ліній по 150, поворот після кожної — 144 градуси.")],
@@ -144,7 +144,7 @@ const polygon = program({
     { speaker: "captain", text: "Інженерам треба вікна різної форми: то трикутні, то восьмикутні." },
     { speaker: "robot", text: "Нехай програма спитає кількість сторін. Повний оберт — 360 градусів, тож поворот — `360 / n`." }
   ],
-  task: "Програма читає ціле число `n` і малює правильний багатокутник з `n` сторонами по 50.",
+  task: "Напиши програму, яка за допомогою `input()` отримує ціле число `n` (не менше 3) — кількість сторін. Використай `for`, щоб намалювати правильний замкнений багатокутник із `n` сторонами по 50 кроків.\nПриклад введення: `3`.\nОчікуваний результат: рівносторонній трикутник зі стороною 50.",
   solution: "import turtle\n\nn = int(input())\nfor i in range(n):\n    turtle.forward(50)\n    turtle.left(360 / n)\n",
   starter: "import turtle\n\nn = int(input(\"Скільки сторін? \"))\n",
   trials: [
@@ -164,7 +164,7 @@ const squares = program({
     { speaker: "robot", text: "Уздовж коридору — п'ять квадратних ілюмінаторів зі стороною 40, а між ними проміжки." },
     { speaker: "robot", text: "Один цикл малює квадрат, а другий, зовнішній, повторює квадрати. Це вкладені цикли." }
   ],
-  task: "Намалюй 5 квадратів зі стороною 40 в один ряд. Між квадратами переходь з піднятим пером на 60 кроків.",
+  task: "Намалюй 5 квадратів зі стороною 40 кроків в одному горизонтальному ряду. Відстань між відповідними лівими краями сусідніх квадратів — 60 кроків (проміжок 20). Використай `for`, `penup()` і `pendown()`, щоб не малювати ліній між квадратами.",
   solution:
     "import turtle\n\nturtle.speed(0)\nfor k in range(5):\n    for i in range(4):\n        turtle.forward(40)\n        turtle.left(90)\n    turtle.penup()\n    turtle.forward(60)\n    turtle.pendown()\n",
   starter: "import turtle\n\nfor k in range(5):\n    # тут намалюй квадрат і перейди далі\n    turtle.forward(40)\n",
@@ -181,7 +181,7 @@ const flags = program({
   id: "pennants",
   title: "Гірлянда прапорців",
   story: [{ speaker: "robot", text: "На свято станції вішають гірлянду трикутних прапорців. Скільки їх буде — каже капітан." }],
-  task: "Програма читає ціле число `n` і малює `n` рівносторонніх трикутників зі стороною 50 в один ряд. Між трикутниками переходь з піднятим пером на 70 кроків.",
+  task: "Напиши програму, яка отримує ціле додатне число `n` — кількість трикутників. Намалюй `n` рівносторонніх трикутників зі стороною 50 кроків в одному горизонтальному ряду. Відстань між лівими краями сусідніх трикутників — 70 кроків. Використай `for`, `penup()` і `pendown()`.\nПриклад введення: `3`.\nОчікуваний результат: три окремі рівносторонні трикутники в ряд.",
   solution:
     "import turtle\n\nn = int(input())\nturtle.speed(0)\nfor k in range(n):\n    for i in range(3):\n        turtle.forward(50)\n        turtle.left(120)\n    turtle.penup()\n    turtle.forward(70)\n    turtle.pendown()\n",
   starter: "import turtle\n\nn = int(input())\n",
@@ -204,7 +204,7 @@ const tiles = program({
     { speaker: "captain", text: "Підлогу лабораторії вкладаємо квадратною плиткою: `n` рядів по `n` плиток." },
     { speaker: "robot", text: "Тут три цикли: ряди, плитки в ряду і сторони плитки. Перед кожною плиткою перейди на її місце з піднятим пером: `goto(x, y)`." }
   ],
-  task: "Програма читає ціле число `n` і малює сітку `n` на `n` квадратів зі стороною 30. Лівий нижній кут плитки в ряду `r` і стовпці `c` — точка `(c * 40, r * 40)`.",
+  task: "Напиши програму, яка отримує додатне ціле число `n` — кількість рядів і стовпців квадратної сітки. Намалюй `n` × `n` окремих квадратів зі стороною 30 кроків. Нумеруй ряди `r` і стовпці `c` від 0; лівий нижній кут кожного квадрата має координати `(c * 40, r * 40)`. Використай `for`, `goto()` та `penup()`.\nПриклад введення: `2`.\nОчікуваний результат: 4 квадрати у двох рядах і двох стовпцях, із проміжками 10 кроків.",
   solution:
     "import turtle\n\nn = int(input())\nturtle.speed(0)\nfor r in range(n):\n    for c in range(n):\n        turtle.penup()\n        turtle.goto(c * 40, r * 40)\n        turtle.pendown()\n        for i in range(4):\n            turtle.forward(30)\n            turtle.left(90)\n",
   starter: "import turtle\n\nn = int(input())\nturtle.speed(0)\n",
