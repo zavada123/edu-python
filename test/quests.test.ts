@@ -233,7 +233,7 @@ describe("checks", () => {
 
   test("stars joined by lines get a message about the pen", async () => {
     // Act
-    const message = await firstMessage("constellation", "import turtle\nturtle.goto(-80, 60)\nturtle.dot(10)\nturtle.goto(0, 100)\nturtle.dot(10)\nturtle.dot(10)\n")
+    const message = await firstMessage("constellation", "import turtle\nturtle.goto(-80, 60)\nturtle.dot(10)\nturtle.goto(0, 100)\nturtle.dot(10)\nturtle.goto(70, 40)\nturtle.dot(10)\n")
 
     // Assert
     expect(message).toContain("лишила слід")
