@@ -1,3 +1,4 @@
+import { hasBoard, hasHouse, hasTrees } from "./canvas-geometry.ts"
 /**
  * Checks of the Python tasks: the words a program must use (on the syntax tree, the program does not run),
  * the trials (the program runs), and the answers. Every message is in Ukrainian, in the words of a teacher.
@@ -244,6 +245,15 @@ const windowProblem = (seen: Seen, check: WindowCheck, why: string): string => {
         ? `Вікно повідомлення не з'явилося. ${why}`
         : `Вікно повідомлення з'явилося, але в ньому немає «${check.text}». ${why}`
     }
+    case "CanvasHouse":
+      return shownWidgets(scene).some((w) => w.kind === "Canvas" && hasHouse(w)) ? "" :
+        "На полотні 400 × 300 має бути прямокутний будинок, трикутний дах над ним і кругле сонце поруч. " + why
+    case "CanvasTrees":
+      return shownWidgets(scene).some((w) => w.kind === "Canvas" && hasTrees(w, check.count)) ? "" :
+        `Намалюй щонайменше ${check.count} різних зелених трикутників: верхівка на 100 пікселів вище середини горизонтальної основи. ${why}`
+    case "CanvasBoard":
+      return shownWidgets(scene).some((w) => w.kind === "Canvas" && hasBoard(w)) ? "" :
+        "На полотні 300 × 300 потрібні дві вертикальні й дві горизонтальні лінії на координатах 100 і 200, від краю до краю. " + why
     case "Draws": {
       const items = shownWidgets(scene).filter((w) => w.kind === "Canvas").flatMap((w) => w.items)
       const fits = items.filter((i) => i.type === check.shape && !i.hidden && (check.fill === "" || i.fill.toLowerCase() === check.fill.toLowerCase()))
