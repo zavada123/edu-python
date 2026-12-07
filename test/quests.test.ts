@@ -110,11 +110,11 @@ describe("answer steps", () => {
     const shown = step?.kind === "answer" ? runProgram(engine, step.starter, "", ignore) : null
 
     // Assert
-    expect(shown).toEqual({ _tag: "Finished", output: "380\n" })
-    expect(step?.kind === "answer" && answerIsRight(step, "340")).toBe(true)
+    expect(shown).toEqual({ _tag: "Finished", output: "40\n" })
+    expect(step?.kind === "answer" && answerIsRight(step, "80")).toBe(true)
   })
 
-  test("the message of Earth is the reverse of the starter string", () => {
+  test("the message of the club is the reverse of the starter string", () => {
     // Arrange
     const step = missions.flatMap(allSteps).find((s) => s.id === "message")
     const mirror = programs.find((s) => s.id === "mirror")
@@ -125,8 +125,8 @@ describe("answer steps", () => {
       : null
 
     // Assert
-    expect(decoded).toEqual({ _tag: "Finished", output: "Земля пишається вами!\n" })
-    expect(step?.kind === "answer" && answerIsRight(step, " земля пишається вами. ")).toBe(true)
+    expect(decoded).toEqual({ _tag: "Finished", output: "Тренування перенесли на п'ятницю.\n" })
+    expect(step?.kind === "answer" && answerIsRight(step, " тренування перенесли на п'ятницю ")).toBe(true)
   })
 })
 
@@ -157,7 +157,7 @@ describe("checks", () => {
     if (temperature === undefined) throw new Error("no temperature step")
 
     // Act
-    const verdict = await checkProgram(drivers, temperature, "t = int(input())\nif t > 30:\n    print(Перегрів)\nelse:\n    print(\"Норма\")")
+    const verdict = await checkProgram(drivers, temperature, "t = int(input())\nif t > 24:\n    print(Жарко)\nelse:\n    print(\"Норма\")")
 
     // Assert
     const first = verdict._tag === "Failed" ? verdict.trials[0] : undefined
@@ -303,14 +303,16 @@ describe("checks", () => {
     const step = stepById("weather-diary")
 
     // Act
-    const empty = requirementsOf(step, "counts = {}\n", false)
-    const typed = requirementsOf(step, "for w in sorted(counts):\n    print(w)\n", false)
+    const trials = step.trials.map(() => false)
+    const empty = requirementsOf(step, "counts = {}\n", trials)
+    const typed = requirementsOf(step, "for w in sorted(counts):\n    print(w)\n", trials)
+    const words = step.mustUse.length
 
     // Assert
-    expect(empty.map((r) => r.met)).toEqual([false, false, false])
-    expect(typed.map((r) => r.met)).toEqual([true, true, false])
-    expect(requirementsOf(step, step.solution, true).every((r) => r.met)).toBe(true)
-    expect(typed.at(-1)?.text).toBe(`Програма проходить усі випробування (${step.trials.length})`)
+    expect(empty.map((r) => r.met)).toEqual([...step.mustUse.map(() => false), ...trials])
+    expect(typed.map((r) => r.met)).toEqual([...step.mustUse.map(() => true), ...trials])
+    expect(requirementsOf(step, step.solution, step.trials.map(() => true)).every((r) => r.met)).toBe(true)
+    expect(typed.slice(words).map((r) => r.text)).toEqual(step.trials.map((t) => `Тест: ${t.label}`))
   })
 
   test("answers ignore case, ґ and the last full stop", () => {
