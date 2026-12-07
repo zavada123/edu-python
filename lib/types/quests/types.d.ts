@@ -1,14 +1,18 @@
 /**
- * Missions of the Python tasks: a story told by steps. A lesson explains new words of Python, a program step asks
+ * Missions of the Python tasks of the course «EduPython Lab»: the student writes programs for clients, step by step. A lesson explains new words of Python, a program step asks
  * for a program that the trainer runs on trials, an answer step asks for a value that the student finds with a
  * program. In all texts, words in `backticks` are Python code.
  */
 import type { WebData } from "../engine/protocol.ts";
-/** Who speaks a story line: the robot Біт (chat bubbles), the narrator or the captain of the station. */
+/** The name of the course of the missions, shown in the top bar of a mission. */
+export declare const courseTitle = "EduPython Lab";
+/**
+ * Who a story line is from. `Client`: the brief of the client who ordered the program (shown as the order).
+ * `Note`: a short fact or an explanation of the course. There is no character: the texts are written in a business tone.
+ */
 export declare const Speakers: {
-    readonly Robot: "robot";
-    readonly Narrator: "narrator";
-    readonly Captain: "captain";
+    readonly Client: "client";
+    readonly Note: "note";
 };
 export type Speaker = (typeof Speakers)[keyof typeof Speakers];
 export interface StoryLine {

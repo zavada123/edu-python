@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import type { WorkerFactory } from "../core/session.ts";
-import type { Mission, Progress, Report } from "../quests/types.ts";
+import { type Mission, type Progress, type Report } from "../quests/types.ts";
 export interface PythonQuestProps {
     readonly mission: Mission;
     readonly worker: WorkerFactory;
@@ -12,5 +12,7 @@ export interface PythonQuestProps {
     readonly onStepSolved: (report: Report) => void;
     /** Shown on the final screen under the result, for example a link to the next mission. */
     readonly endExtra: ReactNode;
+    /** At the start of the top bar, for example a link back to the list of missions; null for none. */
+    readonly back: ReactNode;
 }
 export declare function PythonQuest(props: PythonQuestProps): import("react").JSX.Element;

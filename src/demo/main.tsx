@@ -42,6 +42,8 @@ const readCode = (): string => {
 }
 
 function Demo() {
+  const [missionId, setMissionId] = useState(missions[0]?.id ?? "")
+  const mission = missions.find((m) => m.id === missionId)
   const [initial] = useState(readCode)
   const code = useRef(initial)
   const [note, setNote] = useState("Код зберігається в цьому браузері")
@@ -83,9 +85,26 @@ function Demo() {
       <h2>Компактний запуск для уроку чи завдання</h2>
       <PythonRunner worker={worker} initialCode={turtleSample} resetCode={turtleSample} onCodeChange={() => undefined} onEditorReady={() => undefined} note="" />
       <h2>Завдання з автоматичною перевіркою</h2>
-      {missions.map((m) => (
-        <PythonQuest key={m.id} mission={m} worker={worker} initialProgress={emptyProgress(m)} onChange={() => undefined} onStepSolved={() => undefined} endExtra={null} />
-      ))}
+      <label className="demo-mission">
+        Місія:{" "}
+        <select value={missionId} onChange={(e) => setMissionId(e.target.value)}>
+          {missions.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+        </select>
+      </label>
+      {mission !== undefined && (
+        <div className="demo-quest">
+          <PythonQuest
+            key={mission.id}
+            mission={mission}
+            worker={worker}
+            initialProgress={emptyProgress(mission)}
+            onChange={() => undefined}
+            onStepSolved={() => undefined}
+            endExtra={null}
+            back={null}
+          />
+        </div>
+      )}
     </main>
   )
 }

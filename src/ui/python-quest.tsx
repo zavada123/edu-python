@@ -1,20 +1,22 @@
-import { CheckCheck, Lightbulb, Maximize2, Minimize2, RotateCcw } from "lucide-react"
+import { Maximize2, Menu, Minimize2, RotateCcw } from "lucide-react"
 import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react"
 import type { WorkerFactory } from "../core/session.ts"
-import { answerIsRight, checkProgram, type ProgramVerdict, requirementsOf, verdictMessage } from "../quests/check.ts"
+import { answerIsRight, checkProgram, passedMarks, type ProgramVerdict, requirementsOf, verdictMessage } from "../quests/check.ts"
 import { allSteps, currentStep, emptyProgress, isStepDone, makeReport, markSolved, taskSteps } from "../quests/progress.ts"
 import { workerDriver } from "../quests/run.ts"
-import { topicLabel } from "../quests/curriculum.ts"
-import type { LessonStep, Mission, Progress, Report, Step, StoryLine } from "../quests/types.ts"
+import { courseTitle, type LessonStep, type Mission, type Progress, type Report, type Step } from "../quests/types.ts"
 import { CodeText } from "./code-text.tsx"
-import { type FullScreen, useFullScreen } from "./full-screen.ts"
+import { useFullScreen } from "./full-screen.ts"
 import { Button, ButtonSizes, ButtonVariants, cn } from "./kit.tsx"
-import { PythonRunner } from "./python-runner.tsx"
-import { AuthorSolution, QuestRobot, RequirementList, TrialList } from "./quest-parts.tsx"
+import { Brief, HintLadder, RequirementList, SampleSolution, TrialList } from "./quest-parts.tsx"
+import { QuestNav } from "./quest-nav.tsx"
+import { noCheck, QuestWork } from "./quest-work.tsx"
 
-// Missions of Python tasks (`edu-python/quests`): the map of the mission, the story of the robot Біт, the task with
-// hints, and the compact runner. «Перевірити» runs the program on the trials of the step and shows each one with
-// ✓ or ✗ and an explanation. The page keeps the progress: it gets every change in `onChange`.
+// Missions of Python tasks (`edu-python/quests`) as one work screen, in the style of an IDE: a thin top bar, the
+// list of steps on the left (it folds into a strip), the step in the middle (the order of the client, the
+// requirements that mark themselves, hints that open one by one) and the editor with the result on the right, at the
+// full height. On a phone the step and the code are two tabs. The block fills the height that the page gives it
+// (`--epq-height`, the whole window by default). The page keeps the progress: it gets every change in `onChange`.
 
 export interface PythonQuestProps {
   readonly mission: Mission
@@ -27,9 +29,14 @@ export interface PythonQuestProps {
   readonly onStepSolved: (report: Report) => void
   /** Shown on the final screen under the result, for example a link to the next mission. */
   readonly endExtra: ReactNode
+  /** At the start of the top bar, for example a link back to the list of missions; null for none. */
+  readonly back: ReactNode
 }
 
 const END = "end"
+
+const Tabs = { Task: "task", Code: "code" } as const
+type Tab = (typeof Tabs)[keyof typeof Tabs]
 
 type Check =
   | { readonly _tag: "Idle" }
@@ -40,33 +47,12 @@ type Check =
 
 const idle: Check = { _tag: "Idle" }
 
-function Story(props: Readonly<{ lines: readonly StoryLine[] }>) {
-  return (
-    <div className="epq-story">
-      {props.lines.map((line, i) =>
-        line.speaker === "narrator" ? (
-          <p key={i} className="epq-narrator"><CodeText text={line.text} /></p>
-        ) : (
-          <div key={i} className="epq-say">
-            {line.speaker === "robot" ? <QuestRobot size={40} happy={false} /> : <span className="epq-captain" aria-hidden>👩‍🚀</span>}
-            <div className="epq-bubble">
-              <span className="epq-who">{line.speaker === "robot" ? "Біт · робот-помічник" : "Капітан"}</span>
-              <p><CodeText text={line.text} /></p>
-            </div>
-          </div>
-        )
-      )}
-    </div>
-  )
-}
-
 function Lesson(props: Readonly<{ step: LessonStep }>) {
   return (
     <div className="epq-lesson">
-      <p className="epq-kicker"><span aria-hidden>📘</span> Урок</p>
       {props.step.explain.map((p, i) => <p key={i}><CodeText text={p} /></p>)}
       <div className="epq-syntax">
-        <span>Як пишеться</span>
+        <span className="epq-section-title">Як пишеться</span>
         <pre>{props.step.syntax}</pre>
       </div>
       <table className="epq-notes">
@@ -79,70 +65,32 @@ function Lesson(props: Readonly<{ step: LessonStep }>) {
           ))}
         </tbody>
       </table>
-      <p className="epq-muted"><span aria-hidden>👉</span> Приклад уже в редакторі. Натисни «Запустити», а потім зміни програму й подивись, що вийде.</p>
+      <p className="epq-muted">Приклад уже в редакторі. Запусти його, а потім зміни програму й подивись, що вийде.</p>
     </div>
   )
 }
 
-function QuestMap(props: Readonly<{ mission: Mission; progress: Progress; viewing: string; onOpen: (id: string) => void; screen: FullScreen }>) {
-  const tasks = taskSteps(props.mission)
-  const done = tasks.filter((s) => isStepDone(props.progress, s.id)).length
-  const current = currentStep(props.mission, props.progress)
-  const percent = tasks.length === 0 ? 0 : Math.round((done / tasks.length) * 100)
-  return (
-    <header className="epq-head">
-      <div className="epq-head-top">
-        <div className="epq-head-text">
-          <p className="epq-kicker">
-            Місія курсу Python
-          </p>
-          <h2 className="epq-title">{props.mission.title}</h2>
-        </div>
-        <div className="epq-head-side">
-          <Button variant={ButtonVariants.Ghost} size={ButtonSizes.Sm} disabled={false} onClick={props.screen.toggle}>
-            {props.screen.full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
-            {props.screen.full ? "Вийти з повного екрана" : "На весь екран"}
-          </Button>
-          <div className="epq-meter" aria-label={`Виконано ${done} з ${tasks.length}`}>
-            <span><strong>{done}</strong>/{tasks.length}</span>
-            <span className="epq-meter-bar"><span style={{ width: `${percent}%` }} /></span>
-          </div>
-        </div>
+/** The short result of a check under the output of the code column. */
+function VerdictNote(props: Readonly<{ verdict: ProgramVerdict; onNext: () => void }>) {
+  const v = props.verdict
+  if (v._tag === "Solved") {
+    return (
+      <div className="epq-verdict is-ok" role="status">
+        <p>Усі тести пройдено. Крок зараховано.</p>
+        <Button variant={ButtonVariants.Primary} size={ButtonSizes.Sm} disabled={false} onClick={props.onNext}>Далі →</Button>
       </div>
-      <nav className="epq-map" aria-label="Розділи місії">
-        {props.mission.chapters.map((ch, i) => {
-          const chDone = ch.steps.every((s) => isStepDone(props.progress, s.id))
-          const active = ch.steps.some((s) => s.id === props.viewing)
-          return (
-            <div key={ch.id} className={cn("epq-chapter", chDone && "is-done", active && "is-active")}>
-              <span className="epq-chapter-title">
-                <span className="epq-chapter-num">{chDone ? "✓" : i + 1}</span>
-                {ch.title}
-              </span>
-              <span className="epq-chapter-topics">{ch.topics}</span>
-              {ch.fits.length > 0 ? <span className="epq-chapter-after">Теми в школі: {ch.fits.map(topicLabel).join(" · ")}</span> : null}
-              <span className="epq-dots">
-                {ch.steps.map((s) => {
-                  const solved = isStepDone(props.progress, s.id)
-                  const open = solved || s.id === current?.id
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      disabled={!open}
-                      onClick={() => props.onOpen(s.id)}
-                      className={cn("epq-dot", s.kind === "lesson" && "is-lesson", solved && "is-done", s.id === props.viewing && "is-here")}
-                      aria-label={`${s.title}${solved ? " (виконано)" : open ? " (поточний крок)" : " (ще закрито)"}`}
-                      title={s.title}
-                    />
-                  )
-                })}
-              </span>
-            </div>
-          )
-        })}
-      </nav>
-    </header>
+    )
+  }
+  const wrong = v._tag === "Failed" ? v.trials.find((t) => t._tag === "Wrong") : undefined
+  return (
+    <div className="epq-verdict is-bad" role="status">
+      {wrong !== undefined && wrong._tag === "Wrong" ? (
+        <>
+          <p className="epq-verdict-title">Тест не пройдено: {wrong.label}</p>
+          <p><CodeText text={wrong.message} /></p>
+        </>
+      ) : <p><CodeText text={verdictMessage(v)} /></p>}
+    </div>
   )
 }
 
@@ -154,6 +102,9 @@ export function PythonQuest(props: PythonQuestProps) {
   const [viewing, setViewing] = useState<string>(() => currentStep(m, progress)?.id ?? END)
   const [check, setCheck] = useState<Check>(idle)
   const [answer, setAnswer] = useState("")
+  const [tab, setTab] = useState<Tab>(Tabs.Task)
+  const [folded, setFolded] = useState(false)
+  const [navOpen, setNavOpen] = useState(false)
   const code = useRef("")
   /** The progress after the last change: a check ends later, when the student may have typed more. */
   const latest = useRef(progress)
@@ -162,17 +113,22 @@ export function PythonQuest(props: PythonQuestProps) {
   const screen = useFullScreen(shell)
   const steps = allSteps(m)
   const step = steps.find((s) => s.id === viewing)
+  const tasks = taskSteps(m)
+  const doneTasks = tasks.filter((s) => isStepDone(progress, s.id)).length
+  const next = currentStep(m, progress)
 
-  const update = (next: Progress) => {
-    latest.current = next
-    setProgress(next)
-    props.onChange(next)
+  const update = (nextProgress: Progress) => {
+    latest.current = nextProgress
+    setProgress(nextProgress)
+    props.onChange(nextProgress)
   }
 
   const open = (id: string) => {
     setViewing(id)
     setCheck(idle)
     setAnswer("")
+    setTab(Tabs.Task)
+    setNavOpen(false)
   }
 
   const solve = (s: Step, accepted: string) => {
@@ -181,41 +137,98 @@ export function PythonQuest(props: PythonQuestProps) {
     props.onStepSolved(makeReport(m, solved, s.id))
   }
 
-  const restart = () => {
-    const fresh = emptyProgress(m)
-    update(fresh)
-    open(steps[0]?.id ?? END)
-  }
+  const chapter = step === undefined ? undefined : m.chapters.find((ch) => ch.steps.some((s) => s.id === step.id))
+  const place = step === undefined || chapter === undefined
+    ? "Місію виконано"
+    : `${chapter.title} · крок ${chapter.steps.indexOf(step) + 1} з ${chapter.steps.length}`
+
+  const bar = (
+    <header className="epq-bar">
+      <button type="button" className="epq-icon-btn epq-menu" onClick={() => setNavOpen(true)} aria-label="Кроки місії" aria-expanded={navOpen}>
+        <Menu aria-hidden />
+      </button>
+      {props.back}
+      <div className="epq-crumbs">
+        <span className="epq-crumbs-path">Python · {courseTitle} · <span>{m.title}</span></span>
+        <span className="epq-crumbs-place">{place}</span>
+        <span className="epq-crumbs-step">{step === undefined ? m.title : step.title}</span>
+      </div>
+      <div className="epq-progress" aria-label={`Виконано ${doneTasks} з ${tasks.length} завдань`}>
+        <span>Прогрес {doneTasks} / {tasks.length}</span>
+        <span className="epq-progress-bar"><span style={{ width: `${tasks.length === 0 ? 0 : Math.round((doneTasks / tasks.length) * 100)}%` }} /></span>
+      </div>
+      <button
+        type="button"
+        className="epq-icon-btn"
+        onClick={screen.toggle}
+        aria-label={screen.full ? "Вийти з повного екрана" : "На весь екран"}
+        title={screen.full ? "Вийти з повного екрана" : "На весь екран"}
+      >
+        {screen.full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+      </button>
+    </header>
+  )
+
+  const nav = (
+    <QuestNav
+      mission={m}
+      progress={progress}
+      viewing={viewing}
+      current={next?.id ?? END}
+      folded={folded}
+      onFold={() => setFolded((f) => !f)}
+      onOpen={open}
+      onClose={() => setNavOpen(false)}
+    />
+  )
+
+  const frame = (body: ReactNode, end: boolean) => (
+    <div ref={shell} className={cn("epy epq", screen.full && "epq--full", navOpen && "is-nav-open", end && "is-end", `is-tab-${tab}`)}>
+      {bar}
+      {!end && (
+        <div className="epq-tabs" role="tablist" aria-label="Що показати">
+          <button type="button" role="tab" aria-selected={tab === Tabs.Task} onClick={() => setTab(Tabs.Task)}>Умова</button>
+          <button type="button" role="tab" aria-selected={tab === Tabs.Code} onClick={() => setTab(Tabs.Code)}>Код</button>
+        </div>
+      )}
+      <div className={cn("epq-body", folded && "is-folded")}>
+        {nav}
+        <button type="button" className="epq-backdrop" aria-label="Закрити список кроків" tabIndex={-1} onClick={() => setNavOpen(false)} />
+        {body}
+      </div>
+    </div>
+  )
 
   if (step === undefined) {
     const report = makeReport(m, progress, "")
     const hints = Object.values(progress.hintsUsed).reduce((a, b) => a + b, 0)
-    return (
-      <div ref={shell} className={cn("epy epq", screen.full && "epq--full")}>
-        <QuestMap mission={m} progress={progress} viewing={viewing} onOpen={open} screen={screen} />
-        <section className="epq-end">
-          <QuestRobot size={72} happy />
-          <p className="epq-stamp">Місію виконано</p>
-          <Story lines={m.ending} />
-          <dl className="epq-stats">
-            <div><dt>Завдань</dt><dd>{report.solvedSteps}/{report.totalSteps}</dd></div>
-            <div><dt>Підказок</dt><dd>{hints}</dd></div>
-            <div><dt>Оцінка</dt><dd>{Math.round(report.score * 100)}%</dd></div>
-          </dl>
-          {props.endExtra}
-          <Button variant={ButtonVariants.Ghost} size={ButtonSizes.Sm} disabled={false} onClick={restart}>
-            <RotateCcw aria-hidden /> Пройти місію знову
-          </Button>
-        </section>
-      </div>
+    const restart = () => {
+      update(emptyProgress(m))
+      open(steps[0]?.id ?? END)
+    }
+    return frame(
+      <section className="epq-task epq-end" aria-label="Підсумок місії">
+        <p className="epq-kicker">Місію виконано</p>
+        <h2 className="epq-step-title">{m.title}</h2>
+        <Brief lines={m.ending} />
+        <dl className="epq-stats">
+          <div><dt>Завдань</dt><dd>{report.solvedSteps}/{report.totalSteps}</dd></div>
+          <div><dt>Підказок</dt><dd>{hints}</dd></div>
+          <div><dt>Оцінка</dt><dd>{Math.round(report.score * 100)}%</dd></div>
+        </dl>
+        {props.endExtra}
+        <Button variant={ButtonVariants.Ghost} size={ButtonSizes.Sm} disabled={false} onClick={restart}>
+          <RotateCcw aria-hidden /> Пройти місію знову
+        </Button>
+      </section>,
+      true
     )
   }
 
   const solved = isStepDone(progress, step.id)
   const hintsShown = progress.hintsUsed[step.id] ?? 0
   const draft = progress.drafts[step.id] ?? codeOf(step)
-  const chapter = m.chapters.find((ch) => ch.steps.some((s) => s.id === step.id))
-  const next = currentStep(m, progress)
+  const goNext = () => open(currentStep(m, latest.current)?.id ?? END)
 
   const runCheck = async () => {
     if (step.kind !== "program") return
@@ -236,8 +249,8 @@ export function PythonQuest(props: PythonQuestProps) {
   const showHint = () => update({ ...latest.current, hintsUsed: { ...latest.current.hintsUsed, [step.id]: hintsShown + 1 } })
 
   const finishLesson = () => {
-    const read = markSolved(progress, step.id, "")
-    if (read !== progress) update(read)
+    const read = markSolved(latest.current, step.id, "")
+    if (read !== latest.current) update(read)
     open(currentStep(m, read)?.id ?? END)
   }
 
@@ -247,99 +260,81 @@ export function PythonQuest(props: PythonQuestProps) {
     update({ ...latest.current, drafts: { ...latest.current.drafts, [step.id]: text } })
   }
 
-  const clues = steps.flatMap((s) => (s.kind !== "lesson" && isStepDone(progress, s.id) ? [s.clue] : []))
   const verdict = check._tag === "Done" ? check.verdict : null
-  const passedNow = solved || (verdict?._tag === "Solved" && check._tag === "Done" && check.code === draft)
+  const results = check._tag === "Done" && check.code === draft && (check.verdict._tag === "Solved" || check.verdict._tag === "Failed") ? check.verdict.trials : []
+  const marks = step.kind === "program" ? (solved && results.length === 0 ? step.trials.map(() => true) : passedMarks(results)) : []
 
-  return (
-    <div ref={shell} className={cn("epy epq", screen.full && "epq--full")}>
-      <QuestMap mission={m} progress={progress} viewing={viewing} onOpen={open} screen={screen} />
-      <div className="epq-grid">
-        <section className="epq-task" aria-label="Завдання">
-          <p className="epq-step-label">{chapter?.title} · крок {steps.indexOf(step) + 1} з {steps.length}</p>
-          <h3 className="epq-step-title">{step.title}</h3>
-          <Story lines={step.story} />
-          {step.kind === "lesson" ? (
-            <>
-              <Lesson step={step} />
-              <Button variant={ButtonVariants.Primary} size={ButtonSizes.Md} disabled={false} onClick={finishLesson}>
-                {solved ? "Далі →" : "Зрозуміло, далі →"}
-              </Button>
-            </>
-          ) : (
-            <>
-              <div className="epq-goal">
-                <span aria-hidden>{step.kind === "program" ? "🎯" : "❓"}</span>
-                <div>
-                  <strong>{step.kind === "program" ? "Завдання" : "Питання"}</strong>
-                  <p><CodeText text={step.kind === "program" ? step.task : step.question} /></p>
-                </div>
-              </div>
-              {step.kind === "program" && <RequirementList items={requirementsOf(step, draft, passedNow)} />}
-              {step.kind === "program" && !solved && (
-                <Button variant={ButtonVariants.Primary} size={ButtonSizes.Md} disabled={check._tag === "Checking"} onClick={() => void runCheck()}>
-                  <CheckCheck aria-hidden /> {check._tag === "Checking" ? "Перевіряю…" : "Перевірити"}
+  const taskColumn = (
+    <section className="epq-task" aria-label="Умова кроку">
+      <div className="epq-task-scroll">
+        <p className="epq-kicker">{place}</p>
+        <h2 className="epq-step-title">{step.title}</h2>
+        {step.kind === "lesson" ? (
+          <>
+            <Brief lines={step.story} />
+            <Lesson step={step} />
+            <Button variant={ButtonVariants.Primary} size={ButtonSizes.Md} disabled={false} onClick={finishLesson}>Далі →</Button>
+          </>
+        ) : (
+          <>
+            <Brief lines={step.story} />
+            <div className="epq-goal">
+              <span className="epq-box-title">{step.kind === "program" ? "Завдання" : "Питання"}</span>
+              <p><CodeText text={step.kind === "program" ? step.task : step.question} /></p>
+            </div>
+            {step.kind === "program" && <RequirementList items={requirementsOf(step, draft, marks)} />}
+            {step.kind === "answer" && (
+              <form className="epq-answer" onSubmit={submitAnswer}>
+                <input
+                  value={solved ? (progress.answers[step.id] ?? step.accepted[0] ?? "") : answer}
+                  onChange={(e) => setAnswer(e.target.value)}
+                  disabled={solved}
+                  aria-label="Відповідь"
+                  placeholder="Відповідь"
+                />
+                <button type="submit" className="epy-btn epy-btn--primary epy-btn--md" disabled={solved || answer.trim() === ""}>
+                  Відповісти
+                </button>
+              </form>
+            )}
+            {check._tag === "WrongAnswer" && <p className="epq-wrong" role="status">Відповідь неправильна. Запусти програму ще раз і уважно подивись на результат.</p>}
+            {verdict !== null && (verdict._tag === "Solved" || verdict._tag === "Failed") && <TrialList trials={verdict.trials} />}
+            {verdict !== null && (verdict._tag === "MustUse" || verdict._tag === "LoadFailed") && <p className="epq-wrong" role="status"><CodeText text={verdictMessage(verdict)} /></p>}
+            {solved ? (
+              <div className="epq-clue" role="status">
+                <strong>Крок пройдено</strong>
+                <p><CodeText text={step.clue} /></p>
+                {step.kind === "program" && <SampleSolution code={step.solution} />}
+                <Button variant={ButtonVariants.Primary} size={ButtonSizes.Md} disabled={false} onClick={goNext}>
+                  {next === undefined ? "До підсумку →" : "Далі →"}
                 </Button>
-              )}
-              {step.kind === "answer" && (
-                <form className="epq-answer" onSubmit={submitAnswer}>
-                  <input
-                    value={solved ? (progress.answers[step.id] ?? step.accepted[0] ?? "") : answer}
-                    onChange={(e) => setAnswer(e.target.value)}
-                    disabled={solved}
-                    aria-label="Відповідь"
-                    placeholder="Твоя відповідь…"
-                  />
-                  <button type="submit" className="epy-btn epy-btn--primary epy-btn--md" disabled={solved || answer.trim() === ""}>
-                    Відповісти
-                  </button>
-                </form>
-              )}
-              {check._tag === "WrongAnswer" && <p className="epq-wrong" role="status"><span aria-hidden>🤔</span> Ні, не так. Запусти програму ще раз і уважно подивись на результат.</p>}
-              {verdict !== null && verdict._tag !== "Solved" && <p className="epq-wrong" role="status"><span aria-hidden>🤔</span> <CodeText text={verdictMessage(verdict)} /></p>}
-              {verdict !== null && (verdict._tag === "Solved" || verdict._tag === "Failed") && <TrialList trials={verdict.trials} />}
-              {!solved && step.hints.length > 0 && (
-                <div className="epq-hints">
-                  {step.hints.slice(0, hintsShown).map((h, i) => <p key={i} className="epq-hint"><Lightbulb aria-hidden /> <CodeText text={h} /></p>)}
-                  {hintsShown < step.hints.length && (
-                    <button type="button" className="epq-link" onClick={showHint}>
-                      {hintsShown === 0 ? "Потрібна підказка" : "Ще одна підказка"} ({hintsShown + 1}/{step.hints.length})
-                    </button>
-                  )}
-                </div>
-              )}
-              {solved && (
-                <div className="epq-clue" role="status">
-                  <div className="epq-clue-head"><QuestRobot size={40} happy /><strong>Виконано!</strong></div>
-                  <p><CodeText text={step.clue} /></p>
-                  {step.kind === "program" && <AuthorSolution code={step.solution} />}
-                  <Button variant={ButtonVariants.Primary} size={ButtonSizes.Md} disabled={false} onClick={() => open(next?.id ?? END)}>
-                    {next === undefined ? "До фіналу →" : "Далі →"}
-                  </Button>
-                </div>
-              )}
-            </>
-          )}
-          {clues.length > 0 && (
-            <details className="epq-log">
-              <summary><span aria-hidden>📒</span> Журнал місії ({clues.length})</summary>
-              <ol>{clues.map((c, i) => <li key={i}><CodeText text={c} /></li>)}</ol>
-            </details>
-          )}
-        </section>
-        <section className="epq-work" aria-label="Редактор програми">
-          <p className="epq-file">{m.file}</p>
-          <PythonRunner
-            key={step.id}
-            worker={props.worker}
-            initialCode={draft}
-            resetCode={codeOf(step)}
-            onCodeChange={saveDraft}
-            onEditorReady={() => undefined}
-            note=""
-          />
-        </section>
+              </div>
+            ) : step.hints.length > 0 && <HintLadder hints={step.hints} shown={hintsShown} onOpen={showHint} />}
+          </>
+        )}
       </div>
-    </div>
+      <div className="epq-to-code">
+        <Button variant={ButtonVariants.Primary} size={ButtonSizes.Md} disabled={false} onClick={() => setTab(Tabs.Code)}>До коду</Button>
+      </div>
+    </section>
+  )
+
+  return frame(
+    <>
+      {taskColumn}
+      <section className="epq-work" aria-label="Редактор програми">
+        <QuestWork
+          key={step.id}
+          worker={props.worker}
+          file={m.file}
+          initialCode={draft}
+          resetCode={codeOf(step)}
+          onCodeChange={saveDraft}
+          check={step.kind === "program" && !solved ? { _tag: "Check", busy: check._tag === "Checking", run: () => void runCheck() } : noCheck}
+          verdict={verdict !== null && step.kind === "program" && check._tag === "Done" ? <VerdictNote verdict={verdict} onNext={goNext} /> : null}
+        />
+      </section>
+    </>,
+    false
   )
 }

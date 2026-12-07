@@ -1,31 +1,26 @@
+import { ChevronRight, Lock } from "lucide-react"
 import type { Requirement, TrialResult } from "../quests/check.ts"
+import { Speakers, type StoryLine } from "../quests/types.ts"
 import { CodeText } from "./code-text.tsx"
 import { cn } from "./kit.tsx"
 
-/** Біт, the robot who guides the student through the missions. An original drawing. */
-export function QuestRobot(props: Readonly<{ size: number; happy: boolean }>) {
+// Parts of the step column of a mission (`python-quest.tsx`): the brief, the requirements, the trials, the hints
+// and the sample solution. The texts are short and in a business tone: there is no character.
+
+/** The story of a step: the order of the client in a box, the notes of the course as plain text. */
+export function Brief(props: Readonly<{ lines: readonly StoryLine[] }>) {
+  const notes = props.lines.filter((l) => l.speaker === Speakers.Note)
+  const orders = props.lines.filter((l) => l.speaker === Speakers.Client)
   return (
-    <svg width={props.size} height={props.size} viewBox="0 0 64 64" aria-hidden className="epq-robot">
-      <line x1="32" y1="5" x2="32" y2="13" stroke="#a5b4fc" strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx="32" cy="5" r="3.5" fill="#fbbf24" />
-      <rect x="9" y="13" width="46" height="34" rx="12" fill="#a5b4fc" />
-      <rect x="15" y="19" width="34" height="20" rx="8" fill="#1e1b4b" />
-      {props.happy ? (
-        <>
-          <path d="M21 30 q4 -5 8 0" fill="none" stroke="#67e8f9" strokeWidth="3" strokeLinecap="round" />
-          <path d="M35 30 q4 -5 8 0" fill="none" stroke="#67e8f9" strokeWidth="3" strokeLinecap="round" />
-        </>
-      ) : (
-        <>
-          <rect x="21" y="24" width="7" height="9" rx="3.5" fill="#67e8f9" />
-          <rect x="36" y="24" width="7" height="9" rx="3.5" fill="#67e8f9" />
-        </>
+    <>
+      {notes.map((l, i) => <p key={`n${i}`} className="epq-note"><CodeText text={l.text} /></p>)}
+      {orders.length > 0 && (
+        <div className="epq-order">
+          <span className="epq-box-title">Замовлення</span>
+          {orders.map((l, i) => <p key={i}><CodeText text={l.text} /></p>)}
+        </div>
       )}
-      <rect x="4" y="25" width="5" height="11" rx="2.5" fill="#6366f1" />
-      <rect x="55" y="25" width="5" height="11" rx="2.5" fill="#6366f1" />
-      <rect x="20" y="49" width="24" height="11" rx="5" fill="#6366f1" />
-      <circle cx="32" cy="54.5" r="2.5" fill="#fbbf24" />
-    </svg>
+    </>
   )
 }
 
@@ -36,7 +31,7 @@ export function TrialList(props: Readonly<{ trials: readonly TrialResult[] }>) {
   const passed = props.trials.filter((t) => t._tag === "Passed").length
   return (
     <div className="epq-trials" role="status">
-      <p className="epq-trials-title"><span aria-hidden>🧪</span> Випробування: {passed} з {props.trials.length}</p>
+      <p className="epq-section-title">Тести: {passed} з {props.trials.length}</p>
       <ul>
         {props.trials.map((t, i) => (
           <li key={i} className={cn(t._tag === "Passed" ? "is-ok" : "is-bad")}>
@@ -48,7 +43,7 @@ export function TrialList(props: Readonly<{ trials: readonly TrialResult[] }>) {
                 {t.compare._tag === "Output" && (
                   <div className="epq-compare">
                     <div><span>Програма вивела</span><pre>{shown(t.compare.got)}</pre></div>
-                    <div><span>Треба</span><pre>{shown(t.compare.want)}</pre></div>
+                    <div><span>Очікувалось</span><pre>{shown(t.compare.want)}</pre></div>
                   </div>
                 )}
               </div>
@@ -60,17 +55,17 @@ export function TrialList(props: Readonly<{ trials: readonly TrialResult[] }>) {
   )
 }
 
-/** The requirements of a task: a mark for each, updated while the student types. */
+/** The requirements of a task: a check box for each, updated while the student types and after each check. */
 export function RequirementList(props: Readonly<{ items: readonly Requirement[] }>) {
   const met = props.items.filter((r) => r.met).length
   return (
     <div className="epq-reqs">
-      <p className="epq-reqs-title"><span aria-hidden>📋</span> Вимоги: {met} з {props.items.length}</p>
+      <p className="epq-section-title">Вимоги <span className="epq-count">{met} з {props.items.length}</span></p>
       <ul>
         {props.items.map((r) => (
           <li key={r.text} className={cn(r.met && "is-met")}>
             <span className="epq-req-mark" aria-label={r.met ? "виконано" : "ще ні"}>{r.met ? "✓" : ""}</span>
-            <CodeText text={r.text} />
+            <span><CodeText text={r.text} /></span>
           </li>
         ))}
       </ul>
@@ -78,12 +73,51 @@ export function RequirementList(props: Readonly<{ items: readonly Requirement[] 
   )
 }
 
+/**
+ * Hints that open one by one: the opened hints, then a button for the next one, then the closed ones. The sample
+ * solution opens only after the step is solved, so the student does not copy it.
+ */
+export function HintLadder(props: Readonly<{ hints: readonly string[]; shown: number; onOpen: () => void }>) {
+  return (
+    <div className="epq-hints">
+      {props.hints.map((h, i) => {
+        if (i < props.shown) {
+          return (
+            <div key={i} className="epq-hint is-open">
+              <span className="epq-hint-title">Підказка {i + 1}</span>
+              <p><CodeText text={h} /></p>
+            </div>
+          )
+        }
+        if (i === props.shown) {
+          return (
+            <button key={i} type="button" className="epq-hint is-next" onClick={props.onOpen}>
+              <span>Підказка {i + 1}</span>
+              <ChevronRight aria-hidden />
+            </button>
+          )
+        }
+        return (
+          <div key={i} className="epq-hint is-locked" aria-disabled>
+            <span>Підказка {i + 1} відкриється після підказки {i}</span>
+            <Lock aria-hidden />
+          </div>
+        )
+      })}
+      <div className="epq-hint is-locked" aria-disabled>
+        <span>Зразок розв'язку відкриється, коли пройдеш крок</span>
+        <Lock aria-hidden />
+      </div>
+    </div>
+  )
+}
+
 /** The program of the author, shown after the step is solved: another way to compare with. */
-export function AuthorSolution(props: Readonly<{ code: string }>) {
+export function SampleSolution(props: Readonly<{ code: string }>) {
   return (
     <details className="epq-solution">
-      <summary><span aria-hidden>🔍</span> Як розв'язав Біт</summary>
-      <p className="epq-muted">Твоя програма правильна. Порівняй її з цією: часто ту саму задачу можна розв'язати по-різному.</p>
+      <summary>Зразок розв'язку</summary>
+      <p className="epq-muted">Твоя програма правильна. Порівняй її з цією: ту саму задачу часто можна розв'язати по-різному.</p>
       <pre>{props.code}</pre>
     </details>
   )

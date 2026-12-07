@@ -62,16 +62,19 @@ export interface Requirement {
 
 /**
  * The requirements of a program step for the code that the student types now: each word of `mustUse` (checked on
- * the syntax tree at once) and the trials. `trialsPassed` is true only when the last check of this same code
- * passed every trial: after a change the student must check again.
+ * the syntax tree at once) and each trial. `passed` has a mark for each trial, in order: true only when the last
+ * check of this same code passed the trial, so after a change the student must check again.
  */
-export const requirementsOf = (step: ProgramStep, code: string, trialsPassed: boolean): readonly Requirement[] => {
+export const requirementsOf = (step: ProgramStep, code: string, passed: readonly boolean[]): readonly Requirement[] => {
   const missing = missingWords(step, code)
   return [
     ...step.mustUse.map((w): Requirement => ({ text: `У програмі є \`${w}\``, met: !missing.includes(w) })),
-    { text: `Програма проходить усі випробування (${step.trials.length})`, met: trialsPassed }
+    ...step.trials.map((t, i): Requirement => ({ text: `Тест: ${t.label}`, met: passed[i] === true }))
   ]
 }
+
+/** The marks of `requirementsOf` from the results of a check: true for each trial that passed. */
+export const passedMarks = (results: readonly TrialResult[]): readonly boolean[] => results.map((r) => r._tag === "Passed")
 
 /** The output to compare: what the program printed and what the trial wants. */
 export type Compare = { readonly _tag: "None" } | { readonly _tag: "Output"; readonly got: string; readonly want: string }
