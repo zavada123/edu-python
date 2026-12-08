@@ -35,7 +35,7 @@ School programs need more than `print()`: they ask for values with `input()`, dr
 
 ## Features
 
-- **Online IDE** (`PythonIde`), in the style of onlineide.pro: toolbar, file tab, editor and terminal side by side (stacked on phones), open and download `.py` files, full screen (Esc closes it), Ctrl + Enter runs.
+- **Online IDE** (`PythonIde`), in the same light style as the mission screen: one top bar (the file, font size buttons, open and download `.py` files, full screen, the buttons of the page, «Зупинити», «Запустити»), then the programs of the page (optional), the editor and the result in columns at the height `--epy-ide-height`. On a phone the columns are the tabs «Програми», «Код» and «Результат», and «Запустити» opens «Результат». There is no symbol bar. Esc closes the full screen, Ctrl + Enter runs.
 - **Compact runner** (`PythonRunner`) for a lesson or a task: the editor grows with the code, "Скинути код" puts back the starter code.
 - **`input()` in the terminal**, as in IDLE. The worker cannot wait for a value without `SharedArrayBuffer` (COOP/COEP headers on every page), so a program that asks for a value stops and runs again with all values, with the same `random` seed. The student sees one continuous run.
 - **Types in the terminal**: `print` shows strings, numbers and `True` / `False` / `None` in the colors of the editor, so `print("10", 10)` shows a string and a number. The text of the output does not change (task checks compare the same text).
