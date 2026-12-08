@@ -5,17 +5,26 @@ import { type ChangeEvent, type ReactNode, useEffect, useRef, useState } from "r
 import type { WorkerFactory } from "../core/session.ts"
 import { Button, ButtonSizes, ButtonVariants, cn } from "./kit.tsx"
 import { CodeEditor, EditorHeights, type EditorHandle } from "./code-editor.tsx"
-import { canStop, Console, ConsoleLayouts, errorLineOf, Problem, statusLine, SymbolBar, usePythonRun, useSyntaxCheck } from "./run-output.tsx"
+import { canStop, Console, ConsoleLayouts, errorLineOf, Problem, statusLine, usePythonRun, useSyntaxCheck } from "./run-output.tsx"
+import { FontButtons, useEditorFont } from "./editor-font.tsx"
 import { TkWindows } from "./tk-window.tsx"
 import { TurtleCanvas } from "./turtle-canvas.tsx"
 
-// Online IDE for Python, in the style of onlineide.pro: a toolbar, the file tab, the editor on the left and the
-// terminal on the right (under the editor on phones). MicroPython runs in a Web Worker with `input()`, turtle and
-// tkinter windows. The page owns the files: where they are kept (browser or account), the list of programs and
-// the share link (`core/share-link.ts`).
+// Online IDE for Python in the light style of the mission screen: one top bar with the file and the buttons, then
+// the programs of the page (optional), the editor and the result in columns at the full height of the block. On a
+// phone the columns become the tabs «Програми», «Код» and «Результат»; "Запустити" opens «Результат». MicroPython runs
+// in a Web Worker with `input()`, turtle and tkinter windows. The page owns the files: where they are kept (browser
+// or account), the list of programs and the share link (`core/share-link.ts`). The page sets the height with
+// `--epy-ide-height`.
 
 /** Largest file that "Відкрити файл" reads: a program, not a data set. */
 const MAX_OPEN_FILE_BYTES = 200_000
+
+/** Tabs of a narrow screen. On a wide screen all the columns show. */
+const IdeTabs = { Files: "files", Code: "code", Output: "output" } as const
+type IdeTab = (typeof IdeTabs)[keyof typeof IdeTabs]
+
+const tabTitles: Record<IdeTab, string> = { [IdeTabs.Files]: "Програми", [IdeTabs.Code]: "Код", [IdeTabs.Output]: "Результат" }
 
 const pythonFileName = (name: string): string => (/\.py$/i.test(name) ? name : `${name.replace(/\s+/g, "_")}.py`)
 
@@ -53,7 +62,9 @@ export function PythonIde(props: PythonIdeProps) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [code, setCode] = useState(props.initialCode)
   const [full, setFull] = useState(false)
+  const [tab, setTab] = useState<IdeTab>(IdeTabs.Code)
   const [notice, setNotice] = useState("")
+  const font = useEditorFont()
   const run = usePythonRun(props.worker)
   const check = useSyntaxCheck(props.worker)
   const onCodeChange = useRef(props.onCodeChange)
@@ -76,14 +87,18 @@ export function PythonIde(props: PythonIdeProps) {
     onCodeChange.current(next)
   }
 
-  const start = () => run.start(code)
+  const runCode = (source: string) => {
+    setTab(IdeTabs.Output)
+    run.start(source)
+  }
+  const start = () => runCode(code)
 
   // The code of the editor at the time of the request: the newest code, not the code of the last render.
   const latestCode = useRef(code)
   latestCode.current = code
   const runRequest = props.runRequest ?? 0
   useEffect(() => {
-    if (runRequest > 0) run.start(latestCode.current)
+    if (runRequest > 0) runCode(latestCode.current)
     // Only a new request starts a run; the code comes from the ref.
   }, [runRequest])
 
@@ -95,6 +110,7 @@ export function PythonIde(props: PythonIdeProps) {
     file.text().then(
       (text) => {
         editor.current?.setCode(text)
+        setTab(IdeTabs.Code)
         setNotice(`Відкрито файл ${file.name}`)
       },
       () => setNotice("Не вдалося прочитати файл")
@@ -103,70 +119,78 @@ export function PythonIde(props: PythonIdeProps) {
 
   const turtle = run.view.ops.length > 0 || /\bturtle\b/.test(code)
   const status = statusLine(run.view.status)
+  const files = props.sidebar !== null
+  const tabs = Object.values(IdeTabs).filter((t) => files || t !== IdeTabs.Files)
+  const fullTitle = full ? "Звичайний вигляд" : "На весь екран"
 
   return (
     <section
       aria-label="Онлайн-редактор Python"
       data-python-ide
-      className={cn("epy epy-ide", full && "epy-ide--full")}
+      className={cn("epy epy-ide", full && "epy-ide--full", files && "has-files", `is-tab-${tab}`)}
     >
-      <div className="epy-toolbar epy-ide__toolbar" title="Ctrl + Enter у редакторі теж запускає програму">
-        <Button variant={ButtonVariants.Primary} size={ButtonSizes.Md} disabled={false} onClick={start}>
-          <Play aria-hidden /> Запустити
-        </Button>
-        <Button variant={ButtonVariants.Outline} size={ButtonSizes.Sm} disabled={!canStop(run.view.status)} onClick={run.stop}>
-          <Square aria-hidden /> Зупинити
-        </Button>
-        <div className="epy-toolbar__end">
-          {props.actions}
-          <Button variant={ButtonVariants.Ghost} size={ButtonSizes.Sm} disabled={false} onClick={() => fileInput.current?.click()}>
-            <FolderOpen aria-hidden /> Відкрити файл
-          </Button>
-          <Button variant={ButtonVariants.Ghost} size={ButtonSizes.Sm} disabled={false} onClick={() => downloadCode(props.fileName, code)}>
-            <Download aria-hidden /> Завантажити
-          </Button>
-          <Button variant={ButtonVariants.Ghost} size={ButtonSizes.Sm} disabled={false} onClick={() => setFull((f) => !f)}>
-            {full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />} {full ? "Звичайний вигляд" : "На весь екран"}
-          </Button>
+      <div className="epy-ide-bar">
+        <span className="epy-ide-file">
+          <FileCode2 aria-hidden />
+          <span>{pythonFileName(props.fileName)}</span>
+        </span>
+        <span className="epy-ide-note" aria-live="polite">{notice !== "" ? notice : props.saveNote}</span>
+        <span className="epy-ide-tools" role="group" aria-label="Файл і шрифт">
+          <FontButtons font={font} />
+          <button type="button" className="epq-icon-btn" onClick={() => fileInput.current?.click()} aria-label="Відкрити файл" title="Відкрити файл .py">
+            <FolderOpen aria-hidden />
+          </button>
+          <button type="button" className="epq-icon-btn" onClick={() => downloadCode(props.fileName, code)} aria-label="Завантажити" title="Завантажити файл .py">
+            <Download aria-hidden />
+          </button>
+          <button type="button" className="epq-icon-btn" onClick={() => setFull((f) => !f)} aria-label={fullTitle} title={fullTitle}>
+            {full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+          </button>
           <input ref={fileInput} type="file" accept=".py,.txt,text/plain,text/x-python" hidden aria-label="Файл програми" onChange={openFile} />
-        </div>
+        </span>
+        <span className="epy-ide-actions">
+          {props.actions}
+          <Button variant={ButtonVariants.Outline} size={ButtonSizes.Sm} disabled={!canStop(run.view.status)} onClick={run.stop}>
+            <Square aria-hidden /> <span className="epq-wide-only">Зупинити</span>
+          </Button>
+          <Button variant={ButtonVariants.Primary} size={ButtonSizes.Sm} disabled={false} onClick={start}>
+            <Play aria-hidden /> Запустити
+          </Button>
+        </span>
       </div>
-      <div className="epy-ide__body">
-        {props.sidebar}
-        <div className="epy-ide__pane epy-ide__pane--editor">
-          <div className="epy-ide__tab">
-            <FileCode2 aria-hidden className="epy-ide__file-icon" />
-            <span className="epy-ide__file">{pythonFileName(props.fileName)}</span>
-            <span className="epy-ide__note" aria-live="polite">{notice !== "" ? notice : props.saveNote}</span>
-          </div>
-          <div className="epy-ide__editor">
-            <CodeEditor
-              check={check}
-              initialCode={props.initialCode}
-              label={`Код програми ${pythonFileName(props.fileName)}`}
-              height={EditorHeights.Fill}
-              errorLine={errorLineOf(run.view.status)}
-              onChange={change}
-              onRun={start}
-              extensions={props.editorExtensions ?? []}
-              onReady={(handle) => {
-                editor.current = handle
-              }}
-            />
-          </div>
-          <div className="epy-ide__symbols">
-            <SymbolBar editor={editor} />
-          </div>
+      <div className="epy-ide-tabs" role="tablist" aria-label="Що показати">
+        {tabs.map((t) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+            {tabTitles[t]}
+          </button>
+        ))}
+      </div>
+      <div className="epy-ide-body">
+        {files && <div className="epy-ide-files">{props.sidebar}</div>}
+        <div className="epy-ide-code" style={{ fontSize: font.size }} title="Ctrl + Enter теж запускає програму">
+          <CodeEditor
+            check={check}
+            initialCode={props.initialCode}
+            label={`Код програми ${pythonFileName(props.fileName)}`}
+            height={EditorHeights.Fill}
+            errorLine={errorLineOf(run.view.status)}
+            onChange={change}
+            onRun={start}
+            extensions={props.editorExtensions ?? []}
+            onReady={(handle) => {
+              editor.current = handle
+            }}
+          />
         </div>
-        <div className="epy-ide__pane">
-          <div className="epy-ide__tab">
-            <span className="epy-ide__file">Термінал</span>
-            <span className="epy-ide__note" aria-live="polite">{status}</span>
-            <Button variant={ButtonVariants.Ghost} size={ButtonSizes.Sm} disabled={run.view.status._tag === "Idle"} onClick={run.clear}>
-              <Trash2 aria-hidden /> Очистити
-            </Button>
+        <div className="epy-ide-out">
+          <div className="epy-ide-out-head">
+            <span className="epy-ide-out-title">Результат</span>
+            <span className="epy-ide-status" aria-live="polite">{status}</span>
+            <button type="button" className="epq-icon-btn" disabled={run.view.status._tag === "Idle"} onClick={run.clear} aria-label="Очистити" title="Очистити результат">
+              <Trash2 aria-hidden />
+            </button>
           </div>
-          <div className="epy-ide__output">
+          <div className="epy-ide-out-scroll">
             <Problem status={run.view.status} />
             <TkWindows
               key={run.runId}
@@ -190,4 +214,3 @@ export function PythonIde(props: PythonIdeProps) {
     </section>
   )
 }
-

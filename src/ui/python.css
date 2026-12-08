@@ -147,32 +147,71 @@
 @media (min-width: 640px) { .epy-runner { padding: 16px; } }
 .epy-runner--full { position: fixed; inset: 0; z-index: 50; overflow: auto; border-radius: 0; background: var(--epy-card); }
 
-/* Online IDE */
+/*
+ * Online IDE (`python-ide.tsx`): the light look of the mission screen. One top bar, then the programs, the editor
+ * and the result in columns at the height `--epy-ide-height`. The icon buttons use `.epq-icon-btn` of quest.css.
+ */
 .epy-ide {
+  --epy-ide-files-width: 224px;
   display: flex; flex-direction: column; overflow: hidden;
+  height: var(--epy-ide-height, min(44rem, calc(100dvh - 96px))); min-height: 480px;
   border: 1px solid var(--epy-border); border-radius: 14px; background: var(--epy-card);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
 }
-.epy-ide--full { position: fixed; inset: 0; z-index: 50; border-radius: 0; }
-.epy-ide__toolbar { border-bottom: 1px solid var(--epy-border); background: color-mix(in oklab, var(--epy-muted) 60%, transparent); padding: 8px 12px; }
-.epy-ide__body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.epy-ide__pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.epy-ide__pane--editor { border-bottom: 1px solid var(--epy-border); }
-.epy-ide__tab { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 2px 12px; border-bottom: 1px solid var(--epy-border); font-size: 14px; }
-.epy-ide__file-icon { width: 16px; height: 16px; color: var(--epy-primary); flex-shrink: 0; }
-.epy-ide__file { flex-shrink: 0; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.epy-ide__note { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--epy-muted-text); }
-.epy-ide__editor { height: 22rem; min-height: 0; }
-.epy-ide--full .epy-ide__editor { height: auto; flex: 1; }
-.epy-ide__symbols { padding: 0 12px; }
-.epy-ide__symbols:has(.epy-symbols) { padding-bottom: 8px; }
-.epy-ide__output { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; padding: 12px; }
-@media (min-width: 1024px) {
-  .epy-ide:not(.epy-ide--full) { height: 40rem; }
-  .epy-ide__body { flex-direction: row; }
-  .epy-ide__pane { flex: 1; }
-  .epy-ide__pane--editor { border-bottom: 0; border-right: 1px solid var(--epy-border); }
-  .epy-ide__editor { height: auto; flex: 1; }
+.epy-ide--full { position: fixed; inset: 0; z-index: 50; height: 100dvh; border: 0; border-radius: 0; }
+.epy-ide-bar {
+  display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 52px;
+  border-bottom: 1px solid var(--epy-border); padding: 6px 12px;
+}
+.epy-ide-file {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 40%;
+  border-radius: 6px; background: var(--epy-muted); padding: 6px 10px; font-family: var(--epy-font-mono); font-size: 13px;
+}
+.epy-ide-file svg { width: 16px; height: 16px; flex: none; color: var(--epy-primary); }
+.epy-ide-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.epy-ide-note { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--epy-muted-text); }
+.epy-ide-tools { display: inline-flex; gap: 2px; }
+.epy-ide-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.epy-ide-actions .epy-btn { white-space: nowrap; }
+
+.epy-ide-tabs { display: none; flex: none; gap: 8px; border-bottom: 1px solid var(--epy-border); padding: 8px 12px; }
+.epy-ide-tabs button {
+  flex: 1; min-height: 40px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--epy-muted-text); font: inherit; font-weight: 700; cursor: pointer;
+}
+.epy-ide-tabs button[aria-selected="true"] { background: var(--epy-primary-soft); color: var(--epy-primary); }
+.epy-ide-tabs button:focus-visible { outline: 3px solid var(--epy-ring); outline-offset: 1px; }
+
+.epy-ide-body { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.epy-ide.has-files .epy-ide-body { grid-template-columns: var(--epy-ide-files-width) minmax(0, 7fr) minmax(0, 5fr); }
+.epy-ide-files { min-height: 0; overflow-y: auto; border-right: 1px solid var(--epy-border); }
+.epy-ide-code { min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--epy-border); }
+.epy-ide-code .cm-editor { font-size: inherit; }
+.epy-ide-out { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: color-mix(in oklab, var(--epy-muted) 55%, var(--epy-card)); }
+.epy-ide-out-head { display: flex; flex: none; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid var(--epy-border); padding: 2px 6px 2px 12px; }
+.epy-ide-out-title { font-size: 13px; font-weight: 700; color: var(--epy-muted-text); }
+.epy-ide-status { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--epy-muted-text); }
+.epy-ide-out-scroll { display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; padding: 10px 12px 12px; }
+.epy-ide-out-scroll .epy-console { background: transparent; border: 0; padding: 4px 0; max-height: none; }
+
+@media (max-width: 1199px) {
+  .epy-ide { --epy-ide-files-width: 188px; }
+  .epy-ide-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+/* Phones: one column and the tabs */
+@media (max-width: 899px) {
+  .epy-ide { height: var(--epy-ide-height, calc(100dvh - 72px)); min-height: 420px; }
+  .epy-ide--full { height: 100dvh; }
+  .epy-ide-bar { padding: 6px 8px; }
+  .epy-ide-file { max-width: 55%; }
+  .epy-ide-note, .epy-ide-out-title { display: none; }
+  .epy-ide-actions { margin-left: auto; }
+  .epy-ide-tools .epq-font-size { display: none; }
+  .epy-ide-tabs { display: flex; }
+  .epy-ide-body, .epy-ide.has-files .epy-ide-body { grid-template-columns: minmax(0, 1fr); }
+  .epy-ide-files, .epy-ide-code, .epy-ide-out { display: none; border-right: 0; }
+  .epy-ide.is-tab-files .epy-ide-files, .epy-ide.is-tab-code .epy-ide-code, .epy-ide.is-tab-output .epy-ide-out { display: flex; flex-direction: column; }
+  .epy-ide.is-tab-code .epy-ide-code { display: block; }
 }
 
 /* Windows of tkinter programs */

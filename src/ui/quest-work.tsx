@@ -1,8 +1,9 @@
 import { Option } from "effect"
-import { CheckCheck, Minus, Play, Plus, RotateCcw, Square } from "lucide-react"
+import { CheckCheck, Play, RotateCcw, Square } from "lucide-react"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import type { WorkerFactory } from "../core/session.ts"
 import { CodeEditor, EditorHeights, type EditorHandle } from "./code-editor.tsx"
+import { FontButtons, useEditorFont } from "./editor-font.tsx"
 import { Button, ButtonSizes, ButtonVariants } from "./kit.tsx"
 import { canStop, Console, ConsoleLayouts, errorLineOf, Problem, statusLine, usePythonRun, useSyntaxCheck } from "./run-output.tsx"
 import { TkWindows } from "./tk-window.tsx"
@@ -18,9 +19,6 @@ export type CheckAction =
 
 export const noCheck: CheckAction = { _tag: "None" }
 
-const FONT_SIZES = [13, 14, 16, 18, 20, 22, 24] as const
-const DEFAULT_FONT = 2
-
 export interface QuestWorkProps {
   readonly worker: WorkerFactory
   readonly file: string
@@ -35,7 +33,7 @@ export interface QuestWorkProps {
 export function QuestWork(props: QuestWorkProps) {
   const editor = useRef<EditorHandle | null>(null)
   const [code, setCode] = useState(props.initialCode)
-  const [font, setFont] = useState(DEFAULT_FONT)
+  const font = useEditorFont()
   const run = usePythonRun(props.worker)
   const syntax = useSyntaxCheck(props.worker)
   const onCodeChange = useRef(props.onCodeChange)
@@ -50,19 +48,13 @@ export function QuestWork(props: QuestWorkProps) {
 
   const start = () => run.start(code)
   const turtle = run.view.ops.length > 0 || /\bturtle\b/.test(code)
-  const size = FONT_SIZES[font] ?? FONT_SIZES[DEFAULT_FONT]
 
   return (
     <div className="epq-work-inner">
       <div className="epq-work-bar">
         <span className="epq-file">{props.file}</span>
         <span className="epq-font" role="group" aria-label="Шрифт і код">
-          <button type="button" className="epq-icon-btn epq-font-size" disabled={font === 0} onClick={() => setFont((f) => f - 1)} aria-label="Менший шрифт" title="Менший шрифт">
-            <Minus aria-hidden />
-          </button>
-          <button type="button" className="epq-icon-btn epq-font-size" disabled={font === FONT_SIZES.length - 1} onClick={() => setFont((f) => f + 1)} aria-label="Більший шрифт" title="Більший шрифт">
-            <Plus aria-hidden />
-          </button>
+          <FontButtons font={font} />
           <button type="button" className="epq-icon-btn" disabled={code === props.resetCode} onClick={() => editor.current?.setCode(props.resetCode)} aria-label="Скинути код" title="Скинути код">
             <RotateCcw aria-hidden />
           </button>
@@ -81,7 +73,7 @@ export function QuestWork(props: QuestWorkProps) {
           </Button>
         </span>
       </div>
-      <div className="epq-editor" style={{ fontSize: size }}>
+      <div className="epq-editor" style={{ fontSize: font.size }}>
         <CodeEditor
           check={syntax}
           initialCode={props.initialCode}
