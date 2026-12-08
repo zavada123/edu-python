@@ -575,7 +575,7 @@
   .epq-task-scroll { padding: 16px; }
   .epq-step-title { font-size: 20px; }
   .epq-to-code { display: block; }
-  .epq-wide-only { display: none; }
+  .epq-wide-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .epq-font .epq-font-size { display: none; }
 }
 
