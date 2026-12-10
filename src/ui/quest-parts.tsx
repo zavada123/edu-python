@@ -1,4 +1,4 @@
-import { ChevronRight, Lock } from "lucide-react"
+import { ChevronRight, Lock, MessageCircleQuestion } from "lucide-react"
 import type { Requirement, TrialResult } from "../quests/check.ts"
 import { Speakers, type StoryLine } from "../quests/types.ts"
 import { CodeText } from "./code-text.tsx"
@@ -120,5 +120,18 @@ export function SampleSolution(props: Readonly<{ code: string }>) {
       <p className="epq-muted">Твоя програма правильна. Порівняй її з цією: ту саму задачу часто можна розв'язати по-різному.</p>
       <pre>{props.code}</pre>
     </details>
+  )
+}
+
+/** «Не виходить?»: a button that sends the code of the step to the teacher; the host app shows the form. */
+export function HelpBlock(props: Readonly<{ label: string; onAsk: () => void }>) {
+  return (
+    <div className="epq-help">
+      <span>Не виходить знайти помилку? Учитель побачить твій код і відповість.</span>
+      <button type="button" className="epq-hint is-next" onClick={props.onAsk}>
+        <MessageCircleQuestion aria-hidden />
+        <span>{props.label}</span>
+      </button>
+    </div>
   )
 }

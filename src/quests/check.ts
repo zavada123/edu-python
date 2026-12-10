@@ -631,3 +631,10 @@ export const verdictMessage = (verdict: ProgramVerdict): string => {
       return LOAD_FAILED
   }
 }
+
+/** The result of a check in one line for the teacher: the first failed test with its message, or `verdictMessage`. */
+export const verdictLine = (verdict: ProgramVerdict): string => {
+  if (verdict._tag !== "Failed") return verdictMessage(verdict)
+  const wrong = verdict.trials.find((t) => t._tag === "Wrong")
+  return wrong !== undefined && wrong._tag === "Wrong" ? `Тест не пройдено: ${wrong.label}. ${wrong.message}` : verdictMessage(verdict)
+}

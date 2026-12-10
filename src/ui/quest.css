@@ -159,6 +159,8 @@
 .epq-hint.is-next { font-weight: 600; cursor: pointer; }
 .epq-hint.is-next:hover { border-color: var(--epy-primary); }
 .epq-hint.is-next:focus-visible { outline: 3px solid var(--epy-ring); outline-offset: 1px; }
+.epq-help { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; color: var(--epy-muted-text); font-size: 14px; }
+.epq-help .epq-hint { justify-content: flex-start; color: var(--epy-primary); }
 .epq-hint.is-locked { color: var(--epy-muted-text); background: color-mix(in oklab, var(--epy-muted) 50%, var(--epy-card)); }
 
 .epq-trials ul { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
