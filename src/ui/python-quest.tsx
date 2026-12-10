@@ -1,14 +1,14 @@
 import { Maximize2, Menu, Minimize2, RotateCcw } from "lucide-react"
 import { type FormEvent, type ReactNode, useMemo, useRef, useState } from "react"
 import type { WorkerFactory } from "../core/session.ts"
-import { answerIsRight, checkProgram, passedMarks, type ProgramVerdict, requirementsOf, verdictMessage } from "../quests/check.ts"
+import { answerIsRight, checkProgram, passedMarks, type ProgramVerdict, requirementsOf, verdictLine, verdictMessage } from "../quests/check.ts"
 import { allSteps, currentStep, emptyProgress, isStepDone, makeReport, markSolved, taskSteps } from "../quests/progress.ts"
 import { workerDriver } from "../quests/run.ts"
-import { courseTitle, type LessonStep, type Mission, type Progress, type Report, type Step } from "../quests/types.ts"
+import { type CheckReport, courseTitle, type HelpAction, type LessonStep, type Mission, type Progress, type Report, type Step } from "../quests/types.ts"
 import { CodeText } from "./code-text.tsx"
 import { useFullScreen } from "./full-screen.ts"
 import { Button, ButtonSizes, ButtonVariants, cn } from "./kit.tsx"
-import { Brief, HintLadder, RequirementList, SampleSolution, TrialList } from "./quest-parts.tsx"
+import { Brief, HelpBlock, HintLadder, RequirementList, SampleSolution, TrialList } from "./quest-parts.tsx"
 import { QuestNav } from "./quest-nav.tsx"
 import { noCheck, QuestWork } from "./quest-work.tsx"
 
@@ -27,6 +27,10 @@ export interface PythonQuestProps {
   readonly onChange: (progress: Progress) => void
   /** After every solved step. `report.finished` is true when every task step is solved. */
   readonly onStepSolved: (report: Report) => void
+  /** After every check of a task step, passed or not: the host app can keep the attempts for the teacher. */
+  readonly onChecked: (report: CheckReport) => void
+  /** The block «Не виходить?» with a button to ask the teacher; null hides it (a guest has no teacher). */
+  readonly help: HelpAction | null
   /** Shown on the final screen under the result, for example a link to the next mission. */
   readonly endExtra: ReactNode
   /** At the start of the top bar, for example a link back to the list of missions; null for none. */
@@ -34,6 +38,7 @@ export interface PythonQuestProps {
 }
 
 const END = "end"
+const WRONG_ANSWER = "Відповідь неправильна. Запусти програму ще раз і уважно подивись на результат."
 
 const Tabs = { Task: "task", Code: "code" } as const
 type Tab = (typeof Tabs)[keyof typeof Tabs]
@@ -236,13 +241,16 @@ export function PythonQuest(props: PythonQuestProps) {
     setCheck({ _tag: "Checking" })
     const verdict = await checkProgram(drivers, step, checked)
     setCheck({ _tag: "Done", verdict, code: checked })
+    props.onChecked({ missionId: m.id, stepId: step.id, code: checked, passed: verdict._tag === "Solved", message: verdictLine(verdict) })
     if (verdict._tag === "Solved") solve(step, checked)
   }
 
   const submitAnswer = (e: FormEvent) => {
     e.preventDefault()
     if (step.kind !== "answer" || solved) return
-    if (answerIsRight(step, answer)) solve(step, answer.trim())
+    const right = answerIsRight(step, answer)
+    props.onChecked({ missionId: m.id, stepId: step.id, code: answer.trim(), passed: right, message: right ? "Відповідь правильна." : WRONG_ANSWER })
+    if (right) solve(step, answer.trim())
     else setCheck({ _tag: "WrongAnswer" })
   }
 
@@ -261,6 +269,11 @@ export function PythonQuest(props: PythonQuestProps) {
   }
 
   const verdict = check._tag === "Done" ? check.verdict : null
+  const askHelp = (help: HelpAction) => () => {
+    const typed = step.kind === "answer" ? answer.trim() : code.current
+    const checked = check._tag === "Done" && check.code === typed ? verdictLine(check.verdict) : check._tag === "WrongAnswer" ? WRONG_ANSWER : ""
+    help.onAsk({ missionId: m.id, stepId: step.id, stepTitle: step.title, code: typed, message: checked })
+  }
   const results = check._tag === "Done" && check.code === draft && (check.verdict._tag === "Solved" || check.verdict._tag === "Failed") ? check.verdict.trials : []
   const marks = step.kind === "program" ? (solved && results.length === 0 ? step.trials.map(() => true) : passedMarks(results)) : []
 
@@ -297,7 +310,7 @@ export function PythonQuest(props: PythonQuestProps) {
                 </button>
               </form>
             )}
-            {check._tag === "WrongAnswer" && <p className="epq-wrong" role="status">Відповідь неправильна. Запусти програму ще раз і уважно подивись на результат.</p>}
+            {check._tag === "WrongAnswer" && <p className="epq-wrong" role="status">{WRONG_ANSWER}</p>}
             {verdict !== null && (verdict._tag === "Solved" || verdict._tag === "Failed") && <TrialList trials={verdict.trials} />}
             {verdict !== null && (verdict._tag === "MustUse" || verdict._tag === "LoadFailed") && <p className="epq-wrong" role="status"><CodeText text={verdictMessage(verdict)} /></p>}
             {solved ? (
@@ -310,6 +323,7 @@ export function PythonQuest(props: PythonQuestProps) {
                 </Button>
               </div>
             ) : step.hints.length > 0 && <HintLadder hints={step.hints} shown={hintsShown} onOpen={showHint} />}
+            {!solved && props.help !== null && <HelpBlock label={props.help.label(step.id)} onAsk={askHelp(props.help)} />}
           </>
         )}
       </div>

@@ -293,3 +293,31 @@ export interface Report {
     readonly score: number;
     readonly progress: Progress;
 }
+/**
+ * What the trainer reports to the host app after each check of a task step (a program or an answer), passed or not,
+ * so that the teacher can see how the student came to the solution.
+ */
+export interface CheckReport {
+    readonly missionId: string;
+    readonly stepId: string;
+    /** The checked program, or the answer to a question. */
+    readonly code: string;
+    readonly passed: boolean;
+    /** The result in one line: "Усі випробування пройдено!" or the first failed test. */
+    readonly message: string;
+}
+/** The student asks the teacher for help with a task step: the code in the editor and the result of the last check. */
+export interface HelpAsk {
+    readonly missionId: string;
+    readonly stepId: string;
+    readonly stepTitle: string;
+    readonly code: string;
+    /** The result of the last check of this code, or "" when the student did not check it. */
+    readonly message: string;
+}
+/** The block «Не виходить?» of a task step; the host app shows its own form and keeps the requests. */
+export interface HelpAction {
+    /** Text of the button for a step: «Попросити вчителя», «Є відповідь учителя»… */
+    readonly label: (stepId: string) => string;
+    readonly onAsk: (ask: HelpAsk) => void;
+}

@@ -100,6 +100,8 @@ function Demo() {
             initialProgress={emptyProgress(mission)}
             onChange={() => undefined}
             onStepSolved={() => undefined}
+            onChecked={() => undefined}
+            help={{ label: () => "Попросити вчителя", onAsk: (ask) => window.alert(`${ask.stepTitle}\n\n${ask.code}`) }}
             endExtra={null}
             back={null}
           />

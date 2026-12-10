@@ -71,4 +71,6 @@ export type ProgramVerdict = {
 export declare const checkProgram: (drivers: DriverFactory, step: ProgramStep, code: string) => Promise<ProgramVerdict>;
 /** A short message about a verdict, in Ukrainian. Words in `backticks` are code. */
 export declare const verdictMessage: (verdict: ProgramVerdict) => string;
+/** The result of a check in one line for the teacher: the first failed test with its message, or `verdictMessage`. */
+export declare const verdictLine: (verdict: ProgramVerdict) => string;
 export {};

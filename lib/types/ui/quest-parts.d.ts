@@ -25,3 +25,8 @@ export declare function HintLadder(props: Readonly<{
 export declare function SampleSolution(props: Readonly<{
     code: string;
 }>): import("react").JSX.Element;
+/** «Не виходить?»: a button that sends the code of the step to the teacher; the host app shows the form. */
+export declare function HelpBlock(props: Readonly<{
+    label: string;
+    onAsk: () => void;
+}>): import("react").JSX.Element;
