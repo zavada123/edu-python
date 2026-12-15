@@ -4,7 +4,7 @@ export interface PythonRunnerProps {
     readonly worker: WorkerFactory;
     /** Code in the editor at the start (a draft or the starter code). */
     readonly initialCode: string;
-    /** Code that "Скинути код" puts back. */
+    /** Code that "Скинути код" puts back; "Повернути код" then puts back the code before the reset. */
     readonly resetCode: string;
     /** Current code: on the first render and after each change. */
     readonly onCodeChange: (code: string) => void;

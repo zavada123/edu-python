@@ -1,8 +1,9 @@
 import { Option } from "effect"
-import { Maximize2, Minimize2, Play, RotateCcw, Square } from "lucide-react"
+import { Maximize2, Minimize2, Play, RotateCcw, Square, Undo2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import type { WorkerFactory } from "../core/session.ts"
 import { CodeEditor, EditorHeights, type EditorHandle } from "./code-editor.tsx"
+import { useCodeReset } from "./code-reset.ts"
 import { Button, ButtonSizes, ButtonVariants, cn } from "./kit.tsx"
 import { canStop, Console, ConsoleLayouts, errorLineOf, Problem, statusLine, SymbolBar, usePythonRun, useSyntaxCheck } from "./run-output.tsx"
 import { TkWindows } from "./tk-window.tsx"
@@ -17,7 +18,7 @@ export interface PythonRunnerProps {
   readonly worker: WorkerFactory
   /** Code in the editor at the start (a draft or the starter code). */
   readonly initialCode: string
-  /** Code that "Скинути код" puts back. */
+  /** Code that "Скинути код" puts back; "Повернути код" then puts back the code before the reset. */
   readonly resetCode: string
   /** Current code: on the first render and after each change. */
   readonly onCodeChange: (code: string) => void
@@ -32,6 +33,7 @@ export function PythonRunner(props: PythonRunnerProps) {
   const [code, setCode] = useState(props.initialCode)
   const [full, setFull] = useState(false)
   const run = usePythonRun(props.worker)
+  const reset = useCodeReset(editor, code, props.resetCode)
   const check = useSyntaxCheck(props.worker)
   const onCodeChange = useRef(props.onCodeChange)
 
@@ -64,9 +66,15 @@ export function PythonRunner(props: PythonRunnerProps) {
         <Button variant={ButtonVariants.Outline} size={ButtonSizes.Sm} disabled={!canStop(run.view.status)} onClick={run.stop}>
           <Square aria-hidden /> Зупинити
         </Button>
-        <Button variant={ButtonVariants.Ghost} size={ButtonSizes.Sm} disabled={code === props.resetCode} onClick={() => editor.current?.setCode(props.resetCode)}>
-          <RotateCcw aria-hidden /> Скинути код
-        </Button>
+        {Option.isSome(reset.undo) ? (
+          <Button variant={ButtonVariants.Outline} size={ButtonSizes.Sm} disabled={false} onClick={reset.restore}>
+            <Undo2 aria-hidden /> Повернути код
+          </Button>
+        ) : (
+          <Button variant={ButtonVariants.Ghost} size={ButtonSizes.Sm} disabled={code === props.resetCode} onClick={reset.reset}>
+            <RotateCcw aria-hidden /> Скинути код
+          </Button>
+        )}
         {props.note !== "" && <span className="epy-toolbar__note" aria-live="polite">{props.note}</span>}
         <Button variant={ButtonVariants.Ghost} size={ButtonSizes.Sm} disabled={false} onClick={() => setFull((f) => !f)}>
           {full ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />} {full ? "Звичайний вигляд" : "На весь екран"}

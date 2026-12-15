@@ -1,8 +1,9 @@
 import { Option } from "effect"
-import { CheckCheck, Play, RotateCcw, Square } from "lucide-react"
+import { CheckCheck, Play, RotateCcw, Square, Undo2 } from "lucide-react"
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import type { WorkerFactory } from "../core/session.ts"
 import { CodeEditor, EditorHeights, type EditorHandle } from "./code-editor.tsx"
+import { useCodeReset } from "./code-reset.ts"
 import { FontButtons, useEditorFont } from "./editor-font.tsx"
 import { Button, ButtonSizes, ButtonVariants } from "./kit.tsx"
 import { canStop, Console, ConsoleLayouts, errorLineOf, Problem, statusLine, usePythonRun, useSyntaxCheck } from "./run-output.tsx"
@@ -35,6 +36,7 @@ export function QuestWork(props: QuestWorkProps) {
   const [code, setCode] = useState(props.initialCode)
   const font = useEditorFont()
   const run = usePythonRun(props.worker)
+  const reset = useCodeReset(editor, code, props.resetCode)
   const syntax = useSyntaxCheck(props.worker)
   const onCodeChange = useRef(props.onCodeChange)
 
@@ -55,9 +57,15 @@ export function QuestWork(props: QuestWorkProps) {
         <span className="epq-file">{props.file}</span>
         <span className="epq-font" role="group" aria-label="Шрифт і код">
           <FontButtons font={font} />
-          <button type="button" className="epq-icon-btn" disabled={code === props.resetCode} onClick={() => editor.current?.setCode(props.resetCode)} aria-label="Скинути код" title="Скинути код">
-            <RotateCcw aria-hidden />
-          </button>
+          {Option.isSome(reset.undo) ? (
+            <button type="button" className="epq-icon-btn epq-undo-btn" onClick={reset.restore} title="Повернути код, який був до скидання">
+              <Undo2 aria-hidden /> Повернути
+            </button>
+          ) : (
+            <button type="button" className="epq-icon-btn" disabled={code === props.resetCode} onClick={reset.reset} aria-label="Скинути код" title="Скинути код">
+              <RotateCcw aria-hidden />
+            </button>
+          )}
         </span>
         <span className="epq-work-actions">
           <Button variant={ButtonVariants.Outline} size={ButtonSizes.Sm} disabled={!canStop(run.view.status)} onClick={run.stop}>
