@@ -361,6 +361,11 @@
 .epq-icon-btn:hover:not(:disabled) { background: var(--epy-muted); color: var(--epy-text); }
 .epq-icon-btn:disabled { opacity: 0.4; cursor: default; }
 .epq-icon-btn:focus-visible { outline: 3px solid var(--epy-ring); outline-offset: 1px; }
+/* «Повернути» after «Скинути код»: a word, not only an icon, so that a child sees how to get the code back. */
+.epq-undo-btn {
+  display: inline-flex; gap: 4px; width: auto; padding: 0 10px;
+  background: var(--epy-muted); color: var(--epy-text); font: inherit; font-size: 14px; font-weight: 600;
+}
 
 /* Top bar */
 .epq-bar {
